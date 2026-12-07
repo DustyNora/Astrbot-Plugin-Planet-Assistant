@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>星布谷地助手</title>
+  <style>
+    :root{color-scheme:dark;font-family:"Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;color:#f6f7f2;background:#18241f}
+    *{box-sizing:border-box}body{margin:0;padding:28px;background:radial-gradient(ellipse at top,#31483c,#18241f 70%);min-height:100vh}
+    main{max-width:1120px;margin:auto}.brand{width:56px;height:56px;object-fit:cover;border-radius:16px;float:right;box-shadow:0 8px 22px #0005}h1{font-size:28px;margin:0 0 6px}.lead{color:#c1cec2;margin:0 0 24px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+    section{padding:20px;border:1px solid #ffffff20;border-radius:18px;background:#ffffff0c;box-shadow:0 12px 32px #0002}
+    h2{font-size:17px;margin:0 0 14px}label{display:block;font-size:13px;color:#d5ded4;margin:13px 0 6px}
+    select,input,textarea{width:100%;padding:10px 12px;border:1px solid #ffffff26;border-radius:10px;background:#17231f;color:#fff;font:inherit;margin-bottom:8px}
+    textarea{resize:vertical;min-height:112px;line-height:1.65}
+    .preview{height:160px;border-radius:12px;margin-top:12px;background-size:cover;background-position:center;border:1px solid #ffffff25}
+    .buttons{display:flex;gap:10px;margin-top:18px}button{border:0;border-radius:10px;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer}
+    #save{background:#b5dc9d;color:#152114}#reload{background:#ffffff18;color:white}.status{min-height:22px;color:#bde3a8;margin-top:14px;font-size:14px}
+    .muted{font-size:12px;color:#aebcaf;line-height:1.55}.tag{display:inline-block;padding:3px 8px;border-radius:99px;background:#ffffff14;color:#dce8d6;font-size:12px}
+    .page-nav{margin:0 0 16px}.page-nav a,.guide-actions button{color:#d9efce;background:#ffffff14;padding:8px 12px;border-radius:9px}
+    .guide-cover{padding:34px 20px;min-height:145px;border-radius:14px;background:#38594a center 44%/cover;color:#fff;text-shadow:0 2px 6px #000}
+    .guide-cover h2{font-size:25px;margin-bottom:6px}.guide-cover p{margin:0}
+    #guide-results{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+    .guide-card{padding:14px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff08}
+    .guide-card h3{margin:8px 0}.guide-card p,.guide-card li{font-size:14px;line-height:1.55}.guide-card ol{padding-left:22px}
+    .guide-card summary,.guide-actions button{cursor:pointer}.guide-card a{color:#c3e9b3}
+    .guide-actions{margin-top:12px}.guide-actions img{display:block;width:100%;margin:12px 0;border-radius:10px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<main>
+  <img id="brand" class="brand" alt="星布谷地" hidden>
+  <h1>星布谷地助手</h1>
+  <p class="lead">管理群聊范围、回复样式和场景背景。<span class="tag">扩展功能</span></p>
+  <nav class="buttons page-nav" aria-label="页面"><a href="#guide-library">攻略图文</a><a href="#settings">回复设置</a></nav>
+  <section id="guide-library" aria-labelledby="guide-title">
+    <div id="guide-cover" class="guide-cover"><h2 id="guide-title">种星小抄</h2><p>从选星系到出航，按主题找玩法。</p></div>
+    <label for="guide-search">查攻略</label>
+    <input id="guide-search" type="search" placeholder="试试：鱼线 变红、莫白、星锚" maxlength="80">
+    <p id="guide-status" class="muted" role="status">正在读取攻略…</p>
+    <div class="grid" id="guide-results"></div>
+  </section>
+  <div class="grid" id="settings" style="margin-top:18px">
+    <section>
+      <h2>群聊范围</h2>
+      <label for="groups">群聊白名单</label>
+      <div id="groups" class="group-list" aria-live="polite"><span class="muted">群号在插件配置的列表控件中逐项增删。</span></div>
+      <p class="muted">留空时所有群可用；填写后仅名单内的群聊可用，私聊不受限制。</p>
+    </section>
+    <section>
+      <h2>回复方式</h2>
+      <label for="mode">查询结果</label>
+      <select id="mode"><option value="text">文字（兼容性最好）</option><option value="image">图片（使用场景背景）</option><option value="markdown">Markdown（QQ 官方机器人等支持的平台）</option></select>
+      <p class="muted">Markdown 仅在支持的平台启用；图片渲染失败会自动回退为文字。背景图也可按场景自定义。</p>
+    </section>
+  </div>
+  <section style="margin-top:18px">
+    <h2>场景背景</h2>
+    <div class="grid" id="backgrounds"></div>
+    <p class="muted">选择内置背景，或填写插件目录内的图片相对路径；留空时使用纯色底图。</p>
+  </section>
+  <div class="buttons"><button id="save" type="button" disabled>保存设置</button><button id="reload" type="button">重新读取</button></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+name: astrbot_plugin_planet_assistant
+display_name: 星布谷地助手
+version: "0.1.0"
+author: Planet Assistant contributors
+repo: https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant
+desc: 查询星布谷地图鉴、作物、菜谱与攻略；支持群聊名单和多种回复方式。
+short_desc: 本地游戏资料和星光小站公开查询。
+astrbot_version: ">=4.26,<5"
+category: game
+support_platforms:
+  - aiocqhttp
+  - qq_official
+  - qq_official_webhook
+  - telegram
+  - lark
+  - discord
+  - satori
+views:
+  - name: settings
+    target: plugin_page
+    title: 星布谷地助手设置

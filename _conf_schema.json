@@ -1,0 +1,39 @@
+{
+  "enabled_group_ids": {
+    "type": "list",
+    "description": "启用查询的群聊 ID（列表）",
+    "default": [],
+    "hint": "逐项添加或删除群聊 ID。留空时所有群聊可查询；填写后仅名单内的群聊可查询，私聊不受影响。",
+    "obvious_hint": true
+  },
+  "reply_mode": {
+    "type": "string",
+    "description": "查询结果发送方式",
+    "default": "text",
+    "options": ["text", "image", "markdown"],
+    "labels": ["文字", "图片", "Markdown"],
+    "subtitles": ["兼容所有支持文字的平台", "使用下方场景背景图生成图片", "在支持的平台以 Markdown 排版发送"]
+  },
+  "scene_backgrounds": {
+    "type": "dict",
+    "description": "各场景图片背景",
+    "default": {
+      "图鉴与资料": "resources/backgrounds/catalog.jpg",
+      "作物与菜市": "resources/backgrounds/market-shop.jpg",
+      "星屿与探索": "resources/backgrounds/island.jpg",
+      "生物与图鉴": "resources/backgrounds/creatures.jpg",
+      "攻略": "resources/backgrounds/guide.jpg"
+    },
+    "hint": "可在扩展功能中的星布谷地助手页面预览背景；也可填写项目内图片路径，空值使用纯色背景。",
+    "obvious_hint": true,
+    "template_schema": {
+      "图鉴与资料": {"type": "string", "description": "场景名称", "default": "resources/backgrounds/catalog.jpg"}
+    }
+  },
+  "official_market_enabled": {
+    "type": "bool",
+    "description": "启用星布谷地市集助手查询（仅管理员私聊）",
+    "default": false,
+    "hint": "启用前，请先设置环境变量 PLANET_MARKET_COOKIE。不要在聊天或插件配置文件中填写账号凭据。"
+  }
+}

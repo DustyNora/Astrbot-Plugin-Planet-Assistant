@@ -1,0 +1,23 @@
+# Python 开发与测试
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.cache/
+.coverage
+coverage/
+
+# 本机运行环境（可能包含登录会话）
+.env
+.env.*
+
+# 本地工作区与测试备份
+/.operit/
+/.astrbot-migration-backup/
+/.astrbot-smoke/
+/astrbot_plugin_planet_assistant.zip
+/astrbot_plugin_planet_assistant_preview.zip
+
+# Private APK-extracted raw Unity assets; never ship with the plugin
+/resources/branding/apk-extracted/

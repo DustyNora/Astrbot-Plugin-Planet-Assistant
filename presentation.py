@@ -1,0 +1,164 @@
+"""Player-facing formatting for the bundled game data."""
+
+from __future__ import annotations
+
+from typing import Any
+
+# The bundled datasets mix display fields with import metadata and raw game IDs.
+# Only known player-facing fields belong in a chat reply.
+FIELDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("分类", ("subcategory", "category", "creatureType")),
+    ("品质", ("quality", "grade")),
+    ("收获等级", ("harvestGrades",)),
+    ("花系", ("family",)),
+    ("颜色", ("colors",)),
+    ("描述", ("description",)),
+    ("摘要", ("summary",)),
+    ("步骤", ("posterSteps",)),
+    ("作物亲本", ("parents", "inputs")),
+    ("杂交结果", ("outputs",)),
+    ("种植方法", ("layout",)),
+    ("前提", ("precondition",)),
+    ("杂交提示", ("probNote",)),
+    (
+        "获取方式",
+        (
+            "acquire",
+            "acquisition",
+            "details.acquisition",
+            "obtain",
+            "giteeDetail.crops_way",
+        ),
+    ),
+    ("种子来源", ("giteeDetail.seeds_way",)),
+    ("生长时间", ("giteeDetail.time",)),
+    ("用途", ("usage",)),
+    ("售价", ("sellPrice",)),
+    ("厨具", ("cooker",)),
+    ("烹饪等级", ("cookingLevel",)),
+    ("食材", ("ingredients", "slots")),
+    ("体力", ("stamina", "strength")),
+    ("效果", ("effects", "buff")),
+    ("风味", ("cuisine",)),
+    ("解锁条件", ("unlock", "unlockNote")),
+    ("职业", ("job",)),
+    ("生日", ("birthday",)),
+    ("家乡", ("origin",)),
+    ("最喜欢的礼物", ("giftGuide.喜爱", "giftLikes", "likes")),
+    ("好感礼物", ("giftGuide.好感",)),
+    ("不喜欢的礼物", ("giftGuide.反感", "giftDislikes")),
+    ("友邻能力", ("giftGuide.功能",)),
+    ("区域", ("region", "area")),
+    ("季节", ("season",)),
+    ("出没地", ("habitat",)),
+    ("出没时间", ("time",)),
+    ("天气", ("weather",)),
+    ("特产", ("specialty", "specialties")),
+    ("资源", ("resources",)),
+    ("生物", ("creature", "creatures")),
+    ("树木", ("trees",)),
+    ("花卉", ("flowers",)),
+    ("星屿", ("islands",)),
+    ("点位", ("points",)),
+    ("任务", ("tasks",)),
+    ("每日必做", ("dailyMustDo",)),
+    ("注意", ("pitfalls", "note", "notes", "kind_note")),
+    ("来源", ("source.site",)),
+    ("适用范围", ("source.scope",)),
+)
+LIST_FIELDS = {"任务", "每日必做", "注意"}
+MAX_REPLY_CHARS = 1400
+
+
+def _get(row: dict, path: str) -> Any:
+    value: Any = row
+    for part in path.split("."):
+        if not isinstance(value, dict):
+            return None
+        value = value.get(part)
+    return value
+
+
+def _text(value: Any) -> str:
+    if isinstance(value, str):
+        return " ".join(value.split())
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)
+    if isinstance(value, list):
+        parts = [_text(item) for item in value[:12]]
+        result = "、".join(dict.fromkeys(part for part in parts if part))
+        return result + "等" if result and len(value) > 12 else result
+    if isinstance(value, dict):
+        for key in ("names", "anyOf"):
+            if names := _text(value.get(key)):
+                if quality := _text(value.get("quality")):
+                    return f"{names}（{quality}）"
+                return names
+        if place := _text(value.get("place")):
+            return " · ".join(
+                filter(
+                    None, (place, _text(value.get("time")), _text(value.get("weather")))
+                )
+            )
+        if title := _text(value.get("title")):
+            if condition := _text(value.get("doneCondition")):
+                return f"{title}（{condition}）"
+            return title
+        if name := _text(value.get("name")):
+            if desc := _text(value.get("desc")):
+                return f"{name}：{desc}"
+            return name
+        return _text(value.get("desc"))
+    return ""
+
+
+def _poster_step_text(value: Any) -> str:
+    if not isinstance(value, dict):
+        return _text(value)
+    title = _text(value.get("title"))
+    detail = _text(value.get("detail"))
+    return f"{title}：{detail}" if title and detail else title or detail
+
+
+def record_lines(row: dict) -> list[str]:
+    lines: list[str] = []
+    for label, paths in FIELDS:
+        for path in paths:
+            raw = _get(row, path)
+            if label == "步骤" and isinstance(raw, list):
+                items = [_poster_step_text(item) for item in raw[:8]]
+                items = [item for item in items if item]
+            elif label in LIST_FIELDS and isinstance(raw, list):
+                items = [_text(item) for item in raw[:8]]
+            else:
+                items = []
+            if items:
+                items = list(dict.fromkeys(items))
+                if lines:
+                    lines.append("")
+                if label != "步骤":
+                    lines.append(label)
+                lines.extend(f"{index}. {item}" for index, item in enumerate(items, 1))
+                if len(raw) > 8:
+                    lines.append("…")
+                break
+            if value := _text(raw):
+                lines.append(f"{label}：{value}")
+                break
+    return [line[:239].rstrip() + "…" if len(line) > 240 else line for line in lines]
+
+
+def join_reply(blocks: list[str]) -> str:
+    """Keep whole lines rather than cutting a field mid-sentence."""
+    lines = "\n\n".join(blocks).splitlines()
+    suffix = "内容较多，试试更具体的名称。"
+    if len("\n".join(lines)) <= MAX_REPLY_CHARS:
+        return "\n".join(lines)
+    kept = []
+    length = 0
+    for line in lines:
+        if length + len(line) + 1 > MAX_REPLY_CHARS - len(suffix) - 2:
+            break
+        kept.append(line)
+        length += len(line) + 1
+    return "\n".join(kept).rstrip() + "\n\n" + suffix
