@@ -5,7 +5,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from planet_assistant_test_plugin import api_client
 from planet_assistant_test_plugin.api_client import PlanetApiClient, PlanetApiError
-from planet_assistant_test_plugin.community import query_prices, query_rankings
+from planet_assistant_test_plugin.community import (
+    query_prices,
+    query_rankings,
+    query_shop,
+)
 
 
 def test_prices_use_game_day_pagination_and_deduplication():
@@ -138,3 +142,36 @@ def test_client_reads_all_chunks_with_total_size_limit(chunks, expected):
         else:
             assert asyncio.run(api.get_json("rankings/top")) == expected
         assert session.return_value.get.call_args.kwargs["allow_redirects"] is False
+
+
+def test_shop_search_alias_prices_and_pagination():
+    api = PlanetApiClient()
+    api.get_json = AsyncMock(
+        side_effect=[
+            {"data": {"items": []}},
+            {
+                "data": {
+                    "items": [
+                        {
+                            "status": "active",
+                            "item_name": "复古电脑",
+                            "item_count": 2,
+                            "price": 100,
+                            "star_code": "TEST",
+                        },
+                        {"status": "active", "item_name": "电脑", "catalog_price": 200},
+                        {"status": "sold", "item_name": "电脑-已售"},
+                    ],
+                    "pagination": {"totalPages": 3},
+                }
+            },
+        ]
+    )
+    text = asyncio.run(query_shop(api, "计算机"))
+    assert [
+        call.kwargs["params"]["search"] for call in api.get_json.await_args_list
+    ] == ["计算机", "电脑"]
+    assert text.index("电脑 · 未填报价（图鉴参考 200 碎钱）") < text.index(
+        "复古电脑 ×2 · 100 碎钱"
+    )
+    assert "已售" not in text and "第2页 电脑" in text

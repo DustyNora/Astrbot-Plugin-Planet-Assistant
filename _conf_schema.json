@@ -4,15 +4,30 @@
     "description": "启用查询的群聊 ID（列表）",
     "default": [],
     "hint": "逐项添加或删除群聊 ID。留空时所有群聊可查询；填写后仅名单内的群聊可查询，私聊不受影响。",
-    "obvious_hint": true
+    "obvious_hint": true,
+    "items": {
+      "type": "string"
+    }
   },
   "reply_mode": {
     "type": "string",
-    "description": "查询结果发送方式",
+    "description": "全局默认回复方式",
     "default": "text",
-    "options": ["text", "image", "markdown"],
-    "labels": ["文字", "图片", "Markdown"],
-    "subtitles": ["兼容所有支持文字的平台", "使用下方场景背景图生成图片", "在支持的平台以 Markdown 排版发送"]
+    "options": [
+      "text",
+      "image",
+      "markdown"
+    ],
+    "labels": [
+      "文字",
+      "图片",
+      "Markdown"
+    ],
+    "subtitles": [
+      "文字为主，命中本地素材时可附图",
+      "使用下方场景背景图生成图片",
+      "QQ 官方在支持时显示 Markdown、图片和按钮"
+    ]
   },
   "scene_backgrounds": {
     "type": "dict",
@@ -27,13 +42,67 @@
     "hint": "可在扩展功能中的星布谷地助手页面预览背景；也可填写项目内图片路径，空值使用纯色背景。",
     "obvious_hint": true,
     "template_schema": {
-      "图鉴与资料": {"type": "string", "description": "场景名称", "default": "resources/backgrounds/catalog.jpg"}
+      "图鉴与资料": {
+        "type": "string",
+        "description": "场景名称",
+        "default": "resources/backgrounds/catalog.jpg"
+      }
     }
+  },
+  "live_reference_mode": {
+    "type": "string",
+    "description": "星布谷地在线资料刷新方式",
+    "default": "auto",
+    "options": [
+      "auto",
+      "manual"
+    ],
+    "labels": [
+      "自动刷新",
+      "手动刷新"
+    ],
+    "hint": "自动模式在插件启动后读取公开来源，随后按下方分钟间隔更新。手动模式不会定时更新；两种模式都可在设置页按「立即刷新」抓取。抓取范围不使用 Cookie，不读取登录页面。"
+  },
+  "live_reference_refresh_minutes": {
+    "type": "int",
+    "description": "在线资料自动刷新间隔（分钟）",
+    "default": 60,
+    "minimum": 1,
+    "maximum": 10080,
+    "hint": "按分钟精度自定义，范围 1–10080 分钟（最多 7 天）。手动模式不会定时刷新，可随时点击手动刷新。"
   },
   "official_market_enabled": {
     "type": "bool",
     "description": "启用星布谷地市集助手查询（仅管理员私聊）",
     "default": false,
-    "hint": "启用前，请先设置环境变量 PLANET_MARKET_COOKIE。不要在聊天或插件配置文件中填写账号凭据。"
+    "hint": "开启后仅管理员私聊可查询。登录 Cookie 请填写在下方单独的市集登录凭据配置项中。"
+  },
+  "official_market_cookie": {
+    "type": "string",
+    "description": "星布谷地市集登录凭据（Cookie）",
+    "default": "",
+    "secret": true,
+    "hint": "从你自己登录后的 shop/home 请求头复制 Cookie 的值。输入会遮罩显示，但配置保存在 AstrBot 配置文件中；请勿截图、发到聊天或提交到仓库。",
+    "obvious_hint": true
+  },
+  "reply_group_modes": {
+    "type": "dict",
+    "description": "按分类覆盖回复方式",
+    "default": {},
+    "hint": "请在扩展设置页编辑。未设置的条目继承上一级；同一指令的别名共用设置。",
+    "obvious_hint": true
+  },
+  "reply_command_modes": {
+    "type": "dict",
+    "description": "按指令覆盖回复方式",
+    "default": {},
+    "hint": "请在扩展设置页编辑。未设置的条目继承上一级；同一指令的别名共用设置。",
+    "obvious_hint": true
+  },
+  "ai_provider_id": {
+    "type": "string",
+    "description": "AI 搜问使用的聊天模型 ID",
+    "default": "",
+    "hint": "在扩展功能 → 星布谷地助手 → 聊天设置中可从已加载的聊天模型中选择。留空时跟随当前会话。"
   }
 }

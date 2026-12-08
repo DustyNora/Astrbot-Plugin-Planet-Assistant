@@ -1,0 +1,3854 @@
+{
+  "branch": "live_1.0",
+  "revision": 1774107,
+  "platform": "StandaloneWindows64",
+  "tables": {
+    "materials": 125,
+    "names": 127
+  },
+  "recipes": [
+    {
+      "type": "dish",
+      "recipeId": 2110024,
+      "outputId": 2010024,
+      "name": "和煦花果茶",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 1,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果|食材_鲜花",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鲜花",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110025,
+      "outputId": 2010025,
+      "name": "甜瓜珍色花茶",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_甜瓜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_鲜花",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_甜瓜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110026,
+      "outputId": 2010026,
+      "name": "馥郁瓜果茶",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 1,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110027,
+      "outputId": 2010027,
+      "name": "时鱼汤",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 1,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110028,
+      "outputId": 2010028,
+      "name": "蒸海鲜",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 2,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_海鲜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_海鲜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110029,
+      "outputId": 2010029,
+      "name": "炒鲜蔬",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110030,
+      "outputId": 2010030,
+      "name": "谷物粥",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 2,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110031,
+      "outputId": 2010031,
+      "name": "鲜风龙虾锅",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_龙虾",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_淡水鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_贝类",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110032,
+      "outputId": 2010032,
+      "name": "番茄龙虾汤",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_番茄",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_龙虾",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110033,
+      "outputId": 2010033,
+      "name": "果蔬沙拉",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_黄瓜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_胡萝卜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110034,
+      "outputId": 2010034,
+      "name": "乡野粥",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110035,
+      "outputId": 2010035,
+      "name": "握鱼大手卷",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_海鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_稻米",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110036,
+      "outputId": 2010036,
+      "name": "炒蟹贝",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 2,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蟹",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_贝类",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110037,
+      "outputId": 2010037,
+      "name": "靓仔鱼虾汤",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 2,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_海鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_虾",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110038,
+      "outputId": 2010038,
+      "name": "梦幻海岸虾鱼筵",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_虾",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110039,
+      "outputId": 2010039,
+      "name": "拾贝粥",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_贝类",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110040,
+      "outputId": 2010040,
+      "name": "刺锅海胆蒸蛋",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_海胆",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蟹",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110041,
+      "outputId": 2010041,
+      "name": "菌菇鲜鱼羹",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 2,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110042,
+      "outputId": 2010042,
+      "name": "海鲜粥",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 2,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_海鲜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110043,
+      "outputId": 2010043,
+      "name": "满满大烩菜",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_玉米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110044,
+      "outputId": 2010044,
+      "name": "多果流彩捞饭",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_黄色水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_绿色水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_红色水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110045,
+      "outputId": 2010045,
+      "name": "晶彩蒸鱼饭",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_淡水鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110046,
+      "outputId": 2010046,
+      "name": "汤汁番茄鱼",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 2,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_番茄",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_淡水鱼",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110047,
+      "outputId": 2010047,
+      "name": "梦幻锦绣香蔬宴",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 30268,
+          "name": "竹笋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鲜花",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110048,
+      "outputId": 2010048,
+      "name": "花香蜜瓜派",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_甜瓜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鲜花",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110049,
+      "outputId": 2010049,
+      "name": "果香鱼壶",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_鱼",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110050,
+      "outputId": 2010050,
+      "name": "梦幻双色升鱼筵",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_淡水鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_绿色蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_红色蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110051,
+      "outputId": 2010051,
+      "name": "梦幻海贝海鲜烩",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_龙虾",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蟹",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_贝类",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110052,
+      "outputId": 2010052,
+      "name": "鲜笃鱼汤",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 30268,
+          "name": "竹笋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_鱼",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110053,
+      "outputId": 2010053,
+      "name": "裹裹虾炸鱼",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_虾",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110054,
+      "outputId": 2010054,
+      "name": "珍蟹腌笃鲜",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_蟹",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30268,
+          "name": "竹笋",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30268,
+          "name": "竹笋",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110055,
+      "outputId": 2010055,
+      "name": "梦幻三仙过海鱼",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_海鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_番茄",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110056,
+      "outputId": 2010056,
+      "name": "竹香苹果冰",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 30268,
+          "name": "竹笋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110057,
+      "outputId": 2010057,
+      "name": "独角仙米面包",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110058,
+      "outputId": 2010058,
+      "name": "轰炸大菇肉",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_海鲜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110059,
+      "outputId": 2010059,
+      "name": "冬虫夏草煲",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30268,
+          "name": "竹笋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110060,
+      "outputId": 2010060,
+      "name": "琉璃水果派",
+      "cooker": "烤箱",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110061,
+      "outputId": 2010061,
+      "name": "番笋红宋汤",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_番茄",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30268,
+          "name": "竹笋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_土豆",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110062,
+      "outputId": 2010062,
+      "name": "外婆菜饭",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_胡萝卜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_番茄",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_卷心菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110063,
+      "outputId": 2010063,
+      "name": "梦幻鱼鲜寿司",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110064,
+      "outputId": 2010064,
+      "name": "家常什锦砂锅",
+      "cooker": "煮锅",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110065,
+      "outputId": 2010065,
+      "name": "菌菇汤",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 1,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110066,
+      "outputId": 2010066,
+      "name": "珍稀什锦砂锅",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_素菜|食材_紫色&食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110067,
+      "outputId": 2010067,
+      "name": "梦幻什锦砂锅",
+      "cooker": "煮锅",
+      "quality": "S",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_素菜|食材_金色&食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110068,
+      "outputId": 2010068,
+      "name": "卡拉红汁炖肉",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110069,
+      "outputId": 2010069,
+      "name": "甜饼果茶",
+      "cooker": "煮锅",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110070,
+      "outputId": 2010070,
+      "name": "新春饺子",
+      "cooker": "煮锅",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110071,
+      "outputId": 2010071,
+      "name": "新春汤圆",
+      "cooker": "煮锅",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110072,
+      "outputId": 2010072,
+      "name": "羊羊得意糕",
+      "cooker": "煮锅",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110073,
+      "outputId": 2010073,
+      "name": "年有余庆羹",
+      "cooker": "煮锅",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110074,
+      "outputId": 2010074,
+      "name": "菠萝烩饭",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_菠萝",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110075,
+      "outputId": 2010075,
+      "name": "地三鲜",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_土豆",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_茄子",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_辣椒",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110076,
+      "outputId": 2010076,
+      "name": "海胆龙虾汤",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 2,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_海胆",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_龙虾",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110077,
+      "outputId": 2010077,
+      "name": "胡萝卜炖肉",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_胡萝卜",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110078,
+      "outputId": 2010078,
+      "name": "茄茄擂辣饭",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_茄子",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_辣椒",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110079,
+      "outputId": 2010079,
+      "name": "健康金玉沙拉",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_番茄",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_黄瓜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_卷心菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110080,
+      "outputId": 2010080,
+      "name": "莓果拌拌碗",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_火龙果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蓝莓",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110081,
+      "outputId": 2010081,
+      "name": "梦幻海胆丛林筵",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_土豆",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_海胆",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110082,
+      "outputId": 2010082,
+      "name": "梦幻胡萝卜浓汤",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_土豆",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_番茄",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_胡萝卜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110083,
+      "outputId": 2010083,
+      "name": "梦幻茄鲞丸子宴",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30268,
+          "name": "竹笋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_茄子",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110084,
+      "outputId": 2010084,
+      "name": "梦幻金玉满堂饭",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_稻米",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110085,
+      "outputId": 2010085,
+      "name": "梦幻卷心仙春卷",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_卷心菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110086,
+      "outputId": 2010086,
+      "name": "梦幻炝爆辣鲜饭",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_海鲜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_辣椒",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110087,
+      "outputId": 2010087,
+      "name": "梦幻全家福塔可",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_虾",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_玉米",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110088,
+      "outputId": 2010088,
+      "name": "梦幻舒身沙拉",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_辣椒",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_虾",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_黄瓜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110089,
+      "outputId": 2010089,
+      "name": "梦幻蒜辣蟹肉煲",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_大蒜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_辣椒",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_蟹",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110090,
+      "outputId": 2010090,
+      "name": "恰卡贝羹",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_辣椒",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_贝类",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110091,
+      "outputId": 2010091,
+      "name": "肉饼蒸蛋",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110092,
+      "outputId": 2010092,
+      "name": "莎莎酱辣卷饼",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_辣椒",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110093,
+      "outputId": 2010093,
+      "name": "蔬山土豆泥",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_土豆",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110094,
+      "outputId": 2010094,
+      "name": "天然沙拉",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 1,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果|食材_鲜花",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110095,
+      "outputId": 2010095,
+      "name": "无限卷心暖汤锅",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_卷心菜",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_大蒜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110096,
+      "outputId": 2010096,
+      "name": "鲜果叻沙海鲜",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 2,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_海鲜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110097,
+      "outputId": 2010097,
+      "name": "橙香桃包",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_黄色水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110098,
+      "outputId": 2010098,
+      "name": "斑斓桃包",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_绿色水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110099,
+      "outputId": 2010099,
+      "name": "蓝莓桃包",
+      "cooker": "煮锅",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蓝色水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110100,
+      "outputId": 2010100,
+      "name": "绚烂果汁",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110101,
+      "outputId": 2010101,
+      "name": "漫香果麦奶",
+      "cooker": "榨汁机",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110102,
+      "outputId": 2010102,
+      "name": "恬恬米果酿",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110103,
+      "outputId": 2010103,
+      "name": "青蔬果汁",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110104,
+      "outputId": 2010104,
+      "name": "绵绵麦奶",
+      "cooker": "榨汁机",
+      "quality": "A",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110105,
+      "outputId": 2010105,
+      "name": "禾夏米麦奶",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110106,
+      "outputId": 2010106,
+      "name": "珍蔬麦饮",
+      "cooker": "榨汁机",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110107,
+      "outputId": 2010107,
+      "name": "禾夏果米酿",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30161,
+          "name": "苹果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30169,
+          "name": "李子",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110108,
+      "outputId": 2010108,
+      "name": "甘蔬米酪",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110109,
+      "outputId": 2010109,
+      "name": "多彩萃蔬汁",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_红色水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_绿色蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_黄色水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110110,
+      "outputId": 2010110,
+      "name": "潮汐优格",
+      "cooker": "榨汁机",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_贝类",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110111,
+      "outputId": 2010111,
+      "name": "禾夏果一杯",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 30161,
+          "name": "苹果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30169,
+          "name": "李子",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_甜瓜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110112,
+      "outputId": 2010112,
+      "name": "花果罐罐奶",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果|食材_鲜花",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110113,
+      "outputId": 2010113,
+      "name": "火龙果芒酪酪",
+      "cooker": "榨汁机",
+      "quality": "A",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_火龙果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30266,
+          "name": "芒果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110114,
+      "outputId": 2010114,
+      "name": "烈火萝萝",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_菠萝",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_胡萝卜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110115,
+      "outputId": 2010115,
+      "name": "莓莓花乳",
+      "cooker": "榨汁机",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_草莓",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鲜花",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110116,
+      "outputId": 2010116,
+      "name": "梦幻百香溢满杯",
+      "cooker": "榨汁机",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蓝莓",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30266,
+          "name": "芒果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_甜瓜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_百香果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110117,
+      "outputId": 2010117,
+      "name": "梦幻甜莓甜梦汁",
+      "cooker": "榨汁机",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_草莓",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蓝莓",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30161,
+          "name": "苹果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_甜瓜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110118,
+      "outputId": 2010118,
+      "name": "树果一号派对",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 30266,
+          "name": "芒果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30169,
+          "name": "李子",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30265,
+          "name": "牛油果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30161,
+          "name": "苹果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110119,
+      "outputId": 2010119,
+      "name": "塔法果一杯",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 30267,
+          "name": "仙人掌果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30265,
+          "name": "牛油果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 30266,
+          "name": "芒果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110300,
+      "outputId": 2010300,
+      "name": "果酥烤鱼",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_鱼",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110301,
+      "outputId": 2010301,
+      "name": "炙鱼烤虾贝",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_海鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_虾",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_贝类",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110302,
+      "outputId": 2010302,
+      "name": "菠香煨鱼串",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_菠萝",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110303,
+      "outputId": 2010303,
+      "name": "番茄炸鱼披萨",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_番茄",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110304,
+      "outputId": 2010304,
+      "name": "鱼香焗饭",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110305,
+      "outputId": 2010305,
+      "name": "蔬风烤鱼",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_淡水鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110306,
+      "outputId": 2010306,
+      "name": "梦幻水果烤虾拼盘",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_虾",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_虾",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110307,
+      "outputId": 2010307,
+      "name": "海岸风情烤串",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_海鲜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110308,
+      "outputId": 2010308,
+      "name": "美味海风披萨",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_海鲜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110309,
+      "outputId": 2010309,
+      "name": "海烩焗饭",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_海鲜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110310,
+      "outputId": 2010310,
+      "name": "梦幻奇迹蒜龙虾",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_龙虾",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_大蒜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110311,
+      "outputId": 2010311,
+      "name": "炽汁多果烤串",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110312,
+      "outputId": 2010312,
+      "name": "草莓奶蛋糕",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_草莓",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110313,
+      "outputId": 2010313,
+      "name": "三色果米糕",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_绿色水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_红色水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_黄色水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110314,
+      "outputId": 2010314,
+      "name": "蘑菇果蔬烤串",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110315,
+      "outputId": 2010315,
+      "name": "麦烘蛋糕",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110316,
+      "outputId": 2010316,
+      "name": "香米糕",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110317,
+      "outputId": 2010317,
+      "name": "田园蔬荟披萨",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_黄瓜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110318,
+      "outputId": 2010318,
+      "name": "烤米布丁",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110319,
+      "outputId": 2010319,
+      "name": "三色蔬焗饭",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_绿色蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_红色蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_黄色蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110320,
+      "outputId": 2010320,
+      "name": "时蔬烧烤派对",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_土豆",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_番茄",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_胡萝卜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_黄瓜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110321,
+      "outputId": 2010321,
+      "name": "露营方便烤鱼",
+      "cooker": "烤箱",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110322,
+      "outputId": 2010322,
+      "name": "云朵小饼干",
+      "cooker": "烤箱",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110323,
+      "outputId": 2010323,
+      "name": "百果甜甜圈",
+      "cooker": "烤箱",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110324,
+      "outputId": 2010324,
+      "name": "番茄烤薯饼",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_土豆",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_番茄",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110325,
+      "outputId": 2010325,
+      "name": "果味爆米花",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_玉米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_红色水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_黄色水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110326,
+      "outputId": 2010326,
+      "name": "红穗绛桃包",
+      "cooker": "烤箱",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_红色水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110327,
+      "outputId": 2010327,
+      "name": "蓝莓厚乳松饼",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_蓝莓",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110328,
+      "outputId": 2010328,
+      "name": "梦幻草莓奶蛋糕",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_草莓",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110329,
+      "outputId": 2010329,
+      "name": "梦幻冲击土豆派",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_土豆",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110330,
+      "outputId": 2010330,
+      "name": "梦幻流心菠萝挞",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_菠萝",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110331,
+      "outputId": 2010331,
+      "name": "梦幻流心火蛋糕",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_火龙果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110332,
+      "outputId": 2010332,
+      "name": "梦幻麦千层汉堡",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_卷心菜",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_小麦",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110333,
+      "outputId": 2010333,
+      "name": "梦幻蒜蓉海鲜咖",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_龙虾",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_海鲜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蟹",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_大蒜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110334,
+      "outputId": 2010334,
+      "name": "梦幻星莓漫游派",
+      "cooker": "烤箱",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_贝类",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_蓝莓",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110335,
+      "outputId": 2010335,
+      "name": "酥脆茄盒",
+      "cooker": "烤箱",
+      "quality": "B",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_茄子",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000050,
+          "name": "肉",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110336,
+      "outputId": 2010336,
+      "name": "蒜香流心奶面包",
+      "cooker": "烤箱",
+      "quality": "A",
+      "cookingLevel": 7,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_大蒜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110337,
+      "outputId": 2010337,
+      "name": "鲜莓慕雪蛋糕",
+      "cooker": "烤箱",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_草莓",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110338,
+      "outputId": 2010338,
+      "name": "阳光菠菠蛋糕",
+      "cooker": "烤箱",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_菠萝",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110339,
+      "outputId": 2010339,
+      "name": "原香醇麦蛋糕",
+      "cooker": "烤箱",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110340,
+      "outputId": 2010340,
+      "name": "姜饼曲奇",
+      "cooker": "烤箱",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "fixed",
+          "id": 2000051,
+          "name": "蛋",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110341,
+      "outputId": 2010341,
+      "name": "庆祝时刻蛋糕",
+      "cooker": "烤箱",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110500,
+      "outputId": 2010500,
+      "name": "鱼蔬大拉面",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 5,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_鱼",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110501,
+      "outputId": 2010501,
+      "name": "海鲜大铺面",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_海鲜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110502,
+      "outputId": 2010502,
+      "name": "辣龙虾过海",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 6,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_辣椒",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_龙虾",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110503,
+      "outputId": 2010503,
+      "name": "沁凉水果面",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_小麦",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110504,
+      "outputId": 2010504,
+      "name": "四时蔬果汤",
+      "cooker": "煮锅",
+      "quality": "A",
+      "cookingLevel": 4,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_水果",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110505,
+      "outputId": 2010505,
+      "name": "暖暖阳汤面",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110506,
+      "outputId": 2010506,
+      "name": "年糕蔬菇面",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 8,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_稻米",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蘑菇",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110507,
+      "outputId": 2010507,
+      "name": "乡蔬小麦面",
+      "cooker": "煮锅",
+      "quality": "B",
+      "cookingLevel": 3,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_蔬菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2110508,
+      "outputId": 2010508,
+      "name": "梦幻番茄汤汁面",
+      "cooker": "煮锅",
+      "quality": "S",
+      "cookingLevel": 9,
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_大蒜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_小麦",
+          "quantity": 1
+        },
+        {
+          "kind": "fixed",
+          "id": 2000052,
+          "name": "奶",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_番茄",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2140010,
+      "outputId": 2040010,
+      "name": "家常什锦饮",
+      "cooker": "榨汁机",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2140011,
+      "outputId": 2040011,
+      "name": "珍稀什锦饮",
+      "cooker": "榨汁机",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_素菜|食材_紫色&食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2140012,
+      "outputId": 2040012,
+      "name": "梦幻什锦饮",
+      "cooker": "榨汁机",
+      "quality": "S",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_素菜|食材_金色&食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2140013,
+      "outputId": 2040013,
+      "name": "家常什锦烧烤",
+      "cooker": "烤箱",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2140014,
+      "outputId": 2040014,
+      "name": "珍稀什锦烧烤",
+      "cooker": "烤箱",
+      "quality": "A",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_紫色&食材_素菜|食材_紫色&食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2140015,
+      "outputId": 2040015,
+      "name": "梦幻什锦烧烤",
+      "cooker": "烤箱",
+      "quality": "S",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_金色&食材_素菜|食材_金色&食材_荤菜",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_素菜|食材_荤菜",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "type": "dish",
+      "recipeId": 2140101,
+      "outputId": 2040101,
+      "cooker": "煮锅",
+      "quality": "B",
+      "materials": [
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        },
+        {
+          "kind": "tag",
+          "rule": "食材_谷物",
+          "quantity": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,665 @@
+{
+  "checkedOn": "2026-12-07",
+  "items": [
+    {
+      "id": "bwiki-home",
+      "name": "星布谷地 BWIKI 首页",
+      "category": "资料索引",
+      "summary": "玩家共建的《星布谷地》中文 Wiki 首页，提供玩法导航、图鉴分类、活动与近期编辑入口。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/首页",
+        "scope": "玩家维护的社区资料，并非官方；页面数据与维护状态会变化，具体条目应查看原文标注并以游戏内当前版本为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "BWIKI",
+        "BWiki",
+        "哔哩哔哩游戏Wiki",
+        "星布谷地Wiki"
+      ]
+    },
+    {
+      "id": "bwiki-beginner",
+      "name": "新手指南",
+      "category": "新手与系统",
+      "summary": "新手入门导航页，链接生活指南、机制速查和常见玩法条目。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/新手指南",
+        "scope": "玩家共建社区页面；具体步骤及版本适用范围请以原文和游戏内显示为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "开局",
+        "新手"
+      ]
+    },
+    {
+      "id": "bwiki-life",
+      "name": "生活指南",
+      "category": "新手与系统",
+      "summary": "按生活、种植、生态、建设和社交等主题整理的操作步骤页面。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/生活指南",
+        "scope": "页面说明内容含测试期资料，不能默认等同当前公测版本；操作以游戏内当前显示为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "操作指南",
+        "生活玩法"
+      ]
+    },
+    {
+      "id": "bwiki-mechanics",
+      "name": "机制速查",
+      "category": "新手与系统",
+      "summary": "汇总时间刷新、玩法机制与社交等常见问答。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/机制速查",
+        "scope": "玩家整理的机制参考；动态规则可能变化，涉及版本的数据需回原文核对。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "规则",
+        "刷新时间",
+        "常见问题"
+      ]
+    },
+    {
+      "id": "bwiki-glossary",
+      "name": "名词解释",
+      "category": "新手与系统",
+      "summary": "集中解释游戏玩法、友邻、资源和图鉴相关术语，并链接对应词条。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/名词解释",
+        "scope": "社区整理；世界观及玩法术语的来源和版本边界以页面说明为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "术语",
+        "词条解释"
+      ]
+    },
+    {
+      "id": "bwiki-index",
+      "name": "条目索引",
+      "category": "资料索引",
+      "summary": "按作物、花卉、生物、菜肴、家具、服饰、友邻和玩法浏览站内条目，并列出维护说明。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/条目索引",
+        "scope": "索引计数和页面完整度可能不同步；各分类条目的缺项及来源以索引和具体词条标注为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "目录",
+        "分类索引",
+        "图鉴索引"
+      ]
+    },
+    {
+      "id": "bwiki-neighbors",
+      "name": "友邻档案",
+      "category": "友邻",
+      "summary": "友邻汇总页，按官方资料与测试名册等口径分列，并链接角色档案。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/友邻档案",
+        "scope": "页面区分官方资料与测试名册；测试名册不代表角色已在公测实装。礼物、职业和能力以游戏内为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "角色",
+        "友邻图鉴",
+        "NPC"
+      ]
+    },
+    {
+      "id": "bwiki-yunguo",
+      "name": "云果",
+      "category": "友邻",
+      "summary": "云果角色页，含生日、星系、喜爱与反感项目以及角色故事等栏目。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/云果",
+        "scope": "玩家整理页面；送礼和故事资料请核对页面来源及游戏内当前版本。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "种植家",
+        "果果"
+      ]
+    },
+    {
+      "id": "bwiki-crops",
+      "name": "作物图鉴",
+      "category": "作物",
+      "summary": "作物分类索引，链接各作物词条及种植、变异相关资料。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/图鉴/作物",
+        "scope": "玩家维护的社区图鉴；品种与数据完整度以页面当前收录为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "种子",
+        "植物"
+      ]
+    },
+    {
+      "id": "bwiki-corn",
+      "name": "玉米",
+      "category": "作物",
+      "summary": "玉米作物词条，列出果实形态、种植说明及相关菜谱入口。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/玉米",
+        "scope": "页面部分形态资料注明引用其他社区图鉴，部分机制可能为测试期资料；逐项查看原文来源，以游戏内当前版本为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "玉米种植",
+        "玉米用途"
+      ]
+    },
+    {
+      "id": "bwiki-pineapple",
+      "name": "菠萝",
+      "category": "作物",
+      "summary": "菠萝作物词条，列出形态、种植说明和可用作食材的菜谱。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/菠萝",
+        "scope": "页面中的形态与机制说明引用了社区图鉴；成熟周期等字段可能未记录，查看原文并以游戏内为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "菠萝用途"
+      ]
+    },
+    {
+      "id": "bwiki-melon",
+      "name": "甜瓜",
+      "category": "作物",
+      "summary": "甜瓜作物词条，列出果实形态、种植说明与相关菜谱。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/甜瓜",
+        "scope": "社区整理内容；形态及种植机制需结合原文来源和当前游戏版本核对。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "甜瓜用途"
+      ]
+    },
+    {
+      "id": "bwiki-plant-list",
+      "name": "植物一览",
+      "category": "作物",
+      "summary": "植物与作物数据汇总页，可按条目浏览植物资料。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/植物",
+        "scope": "社区数据表；记录和游戏内当前版本可能存在差异。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "作物列表",
+        "植物列表"
+      ]
+    },
+    {
+      "id": "bwiki-planting",
+      "name": "种植",
+      "category": "作物",
+      "summary": "介绍种植基础、作物生长与布局示例，并链接变异作物资料。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/种植",
+        "scope": "社区整理的玩法说明；规则可能随版本变化，以游戏内当前机制为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "种植攻略",
+        "农田"
+      ]
+    },
+    {
+      "id": "bwiki-crop-variants",
+      "name": "变异作物",
+      "category": "作物",
+      "summary": "汇总丰硕、奇异等作物形态与关联种植布局说明。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/变异作物",
+        "scope": "社区攻略资料，布局触发条件和概率需要以当前游戏实测核对。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "丰硕",
+        "奇异作物",
+        "变种"
+      ]
+    },
+    {
+      "id": "bwiki-flower-hybrid",
+      "name": "杂交与自交",
+      "category": "花卉",
+      "summary": "花卉杂交规则与路线图入口，包含布局示例和杂交类型。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/杂交",
+        "scope": "玩家整理的玩法说明；具体配色、布局及概率以当前游戏版本核对。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "花卉杂交",
+        "自交",
+        "杂交路线"
+      ]
+    },
+    {
+      "id": "bwiki-fish",
+      "name": "鱼类图鉴",
+      "category": "生物",
+      "summary": "鱼类分类索引，链接鱼类资料词条。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/图鉴/鱼类",
+        "scope": "玩家共建图鉴；地点、季节、天气及数据缺项以具体页面和游戏内当前版本为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "钓鱼图鉴",
+        "鱼"
+      ]
+    },
+    {
+      "id": "bwiki-fish-entry",
+      "name": "一眉道人鱼",
+      "category": "生物",
+      "summary": "鱼类词条示例，页面列出区域、栖息地、季节、时段和天气字段。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/一眉道人鱼",
+        "scope": "社区图鉴字段；实际出没条件以游戏内当前图鉴为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "钓鱼地点",
+        "鱼类资料"
+      ]
+    },
+    {
+      "id": "bwiki-land-creatures",
+      "name": "陆地生物图鉴",
+      "category": "生物",
+      "summary": "陆地生物索引入口，链接昆虫与其他陆地生物资料。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/图鉴/陆地生物",
+        "scope": "社区维护图鉴；区域与捕捉条件请核对具体条目及游戏内当前版本。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "捕虫图鉴",
+        "昆虫"
+      ]
+    },
+    {
+      "id": "bwiki-land-entry",
+      "name": "两点赤锯锹",
+      "category": "生物",
+      "summary": "陆地生物词条示例，含编号、品质、栖息环境与图鉴描述。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/两点赤锯锹",
+        "scope": "社区图鉴字段；捕捉环境和售价等信息请以游戏内为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "甲虫",
+        "捕虫"
+      ]
+    },
+    {
+      "id": "bwiki-shore-creatures",
+      "name": "海岸生物图鉴",
+      "category": "生物",
+      "summary": "海岸生物分类索引，链接海岸生物资料条目。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/图鉴/海岸生物",
+        "scope": "社区维护图鉴；海岸区域和捕捉条件以具体页面与游戏内当前版本为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "海岸生物",
+        "海洋生物"
+      ]
+    },
+    {
+      "id": "bwiki-shore-entry",
+      "name": "丑招潮蟹",
+      "category": "生物",
+      "summary": "海岸生物词条示例，列出区域、潮汐带与季节等字段。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/丑招潮蟹",
+        "scope": "社区图鉴字段；实际出没环境以当前游戏为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "招潮蟹",
+        "螃蟹"
+      ]
+    },
+    {
+      "id": "bwiki-recipes",
+      "name": "菜谱图鉴",
+      "category": "烹饪",
+      "summary": "菜谱分类入口，链接料理词条，可查页面注明的食材、厨具和获取方式。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/图鉴/烹饪",
+        "scope": "页面与其他站内烹饪页的收录数量口径不完全一致；配方和可替换食材以游戏内当前版本为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "菜谱",
+        "食谱",
+        "料理图鉴"
+      ]
+    },
+    {
+      "id": "bwiki-dish-entry",
+      "name": "禾夏果一杯",
+      "category": "烹饪",
+      "summary": "菜谱详情示例，页面提供配方槽位、可替换食材、厨具及来源说明。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/禾夏果一杯",
+        "scope": "页面明确部分效果数据尚待游戏内核对；配方和效果以游戏内当前版本为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "饮料",
+        "果汁"
+      ]
+    },
+    {
+      "id": "bwiki-furniture",
+      "name": "家具图鉴",
+      "category": "家具与服饰",
+      "summary": "家具分类索引，可进入家具词条查看页面记录的配方、获取方式和属性。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/图鉴/家具",
+        "scope": "条目和字段来自社区整理与外部数据库，完整度和时效以页面标注为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "家具",
+        "家具配方",
+        "家具获取"
+      ]
+    },
+    {
+      "id": "bwiki-clothing",
+      "name": "服饰图鉴",
+      "category": "家具与服饰",
+      "summary": "服饰分类索引，可进入服饰词条查看页面记录的配方和获取方式。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/图鉴/服饰",
+        "scope": "条目和字段来自社区整理与外部数据库，完整度和时效以页面标注为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "衣服",
+        "服装",
+        "外观"
+      ]
+    },
+    {
+      "id": "bwiki-item-index",
+      "name": "物品图鉴",
+      "category": "资料索引",
+      "summary": "按作物、生物、菜肴、家具、服饰等分类浏览站内物品条目。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/物品图鉴",
+        "scope": "社区站点的分类与统计可能更新不一致；请以具体页面和游戏内图鉴核对。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "物品",
+        "道具"
+      ]
+    },
+    {
+      "id": "bwiki-island-yields",
+      "name": "星屿产出",
+      "category": "星屿与活动",
+      "summary": "按星屿区域整理资源产出与采集信息入口。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/星屿产出",
+        "scope": "页面明确引用测试版本记录；岛屿名称或产出存在差异时以游戏内为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "星屿资源",
+        "岛屿产出",
+        "采集"
+      ]
+    },
+    {
+      "id": "bwiki-starsea",
+      "name": "星海唤舟",
+      "category": "星屿与活动",
+      "summary": "记录星海唤舟玩法、外观活动和官方概率公告入口。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/星海唤舟",
+        "scope": "活动页面会更新；抽取概率和开放时间以官网当前公告及游戏内显示为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "抽卡",
+        "星海",
+        "唤舟概率"
+      ]
+    },
+    {
+      "id": "bwiki-events",
+      "name": "活动一览",
+      "category": "星屿与活动",
+      "summary": "活动索引页，按活动类型、标签和版本浏览已收录活动。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/活动一览",
+        "scope": "时限与奖励可能变更，具体开放状态和期限以游戏内活动页面及官网公告为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "活动",
+        "限时活动"
+      ]
+    },
+    {
+      "id": "bwiki-luka-tree",
+      "name": "露卡树",
+      "category": "新手与系统",
+      "summary": "露卡树机制词条入口，说明其与星球成长相关的玩法。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/露卡树",
+        "scope": "玩家整理说明；等级、消耗和解锁效果以游戏内当前版本为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "露卡树升级",
+        "星球成长"
+      ]
+    },
+    {
+      "id": "bwiki-achi",
+      "name": "阿奇宝",
+      "category": "友邻",
+      "summary": "阿奇宝饲养与友邻星球羁绊相关机制入口。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/阿奇宝",
+        "scope": "玩家整理说明；养成条件与增益以游戏内当前版本为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "星球羁绊",
+        "毛绒生物"
+      ]
+    },
+    {
+      "id": "bwiki-footprints",
+      "name": "足迹",
+      "category": "友邻",
+      "summary": "友邻印象相关货币与获取方式的说明入口。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/足迹",
+        "scope": "玩家整理说明；数值与奖励兑换以游戏内当前版本为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "友邻印象",
+        "足迹币"
+      ]
+    },
+    {
+      "id": "bwiki-creature-cards",
+      "name": "生物卡",
+      "category": "生物",
+      "summary": "说明生物图鉴卡片的类别与页面字段。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/生物卡",
+        "scope": "社区整理说明；编号、品质和捕捉结果以当前游戏内图鉴为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "生物图鉴卡",
+        "捕捉记录"
+      ]
+    },
+    {
+      "id": "bwiki-timeline",
+      "name": "编年史",
+      "category": "星屿与活动",
+      "summary": "世界观和游戏历程时间线入口，页面说明各部分资料来源。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/编年史",
+        "scope": "社区整理资料；非官方公告的内容请按原文来源交叉核对。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "世界观",
+        "时间线",
+        "游戏历程"
+      ]
+    },
+    {
+      "id": "bwiki-development",
+      "name": "发展历程",
+      "category": "星屿与活动",
+      "summary": "整理游戏从公开信息到公测的历程节点。",
+      "source": {
+        "site": "星布谷地 BWIKI",
+        "url": "https://wiki.biligame.com/xbgd/发展历程",
+        "scope": "页面说明部分条目来自测试阶段；准确日期以官方公告为准。"
+      },
+      "entryType": "wiki",
+      "verified": "public_page_reviewed",
+      "checkedOn": "2026-12-07",
+      "aliases": [
+        "版本历史",
+        "公测历程"
+      ]
+    }
+  ],
+  "scope": "以下链接均指向已公开读取的星布谷地 BWIKI 页面。本站为玩家共建资料，不代表官方结论；每条链接会显示版本范围和注意事项。"
+}

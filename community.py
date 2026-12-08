@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from math import isfinite
 from typing import Any
 
 from .api_client import PlanetApiClient, PlanetApiError
 from .presentation import join_reply
+from .search_terms import canonical, compact
 
 GAME_TIMEZONE = timezone(timedelta(hours=8))
 MAX_PRICE_PAGES = 10
@@ -140,7 +142,7 @@ async def query_prices(
     if limited:
         blocks.append("部分报价未能读取。")
     if len(crops) > MAX_PRICE_CROPS:
-        blocks.append("想看某种作物？试试 p菜价 辣椒。")
+        blocks.append("想看某种作物？试试 /Planet 菜价 辣椒。")
     return join_reply(blocks)
 
 
@@ -182,3 +184,58 @@ async def query_rankings(api: PlanetApiClient, species: str = "") -> str:
     if not entries:
         lines.append("榜上还没有相关记录。")
     return join_reply(["\n\n".join((lines[0], "\n".join(lines[1:])))])
+
+
+async def query_shop(api: PlanetApiClient, query: str = "") -> str:
+    """Search public active postings, never the official account shop."""
+    page = 1
+    if match := re.match(r"^第([0-9]{1,3})页(?:\s+|$)", query):
+        page, query = int(match[1]), query[match.end() :]
+        if page < 1:
+            return "页码从 1 开始，例如 /Planet 格连商店 第2页 电脑。"
+    limit = 8
+    variants = [query]
+    if query and (rewritten := canonical(compact(query))) != compact(query):
+        variants.append(rewritten)
+    postings = []
+    for term in variants:
+        params = {"limit": limit, "page": page}
+        if term:
+            params["search"] = term
+        data = _object_data(await api.get_json("shop/shop/items", params=params))
+        postings = [
+            row
+            for row in _rows(data, "items")
+            if row.get("status") == "active" and _text(row.get("item_name"))
+        ][:limit]
+        if postings or page > 1:
+            break
+    postings.sort(key=lambda row: compact(_text(row["item_name"])) != compact(term))
+    title = f"格连商店 · 星光小站{f' · {query}' if query else ''}"
+    info = data.get("pagination")
+    pages = _number(info.get("totalPages")) if isinstance(info, dict) else None
+    page_info = f"第 {page} 页" + (f" / 共 {pages:g} 页" if pages else "")
+    footer = "玩家投稿，库存和价格以到店为准。"
+    if (pages and page < pages or data.get("hasMore") is True) and page < 999:
+        footer += f"\n下一页：/Planet 格连商店 第{page + 1}页" + (
+            f" {term}" if term else ""
+        )
+    blocks = [title, page_info]
+    for row in postings:
+        name = _text(row["item_name"], 48)
+        code = _text(row.get("star_code"), 24)
+        count = _number(row.get("item_count"))
+        price = _number(row.get("price"))
+        reference = _number(row.get("catalog_price"))
+        line = f"{name} ×{count:g}" if count is not None else name
+        line += f" · {price:g} 碎钱" if price is not None else " · 未填报价"
+        if price is None and reference is not None:
+            line += f"（图鉴参考 {reference:g} 碎钱）"
+        if code:
+            line += f" · 星空码 {code}"
+        if note := _text(row.get("notes"), 38):
+            line += f"\n备注：{note}"
+        blocks.append(line)
+    if not postings:
+        blocks.append("这页没有找到在售投稿。")
+    return join_reply([*blocks, footer])

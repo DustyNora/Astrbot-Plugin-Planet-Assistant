@@ -6,6 +6,9 @@ from pathlib import Path
 
 from .presentation import MAX_REPLY_CHARS
 
+IMAGE_WIDTH = 1080
+IMAGE_VIEWPORT_HEIGHT = 400
+
 SCENES = {
     "攻略": "攻略",
     "图鉴搜索": "图鉴与资料",
@@ -15,6 +18,8 @@ SCENES = {
     "菜价": "作物与菜市",
     "今日菜价": "作物与菜市",
     "官方菜价": "作物与菜市",
+    "格连商店": "作物与菜市",
+    "格连": "作物与菜市",
     "官方商店": "作物与菜市",
     "菜市看板": "作物与菜市",
     "星屿": "星屿与探索",
@@ -22,6 +27,8 @@ SCENES = {
     "星海": "星屿与探索",
     "生物": "生物与图鉴",
     "creatures": "生物与图鉴",
+    "鱼类": "生物与图鉴",
+    "鱼": "生物与图鉴",
     "图鉴": "图鉴与资料",
     "物品": "图鉴与资料",
     "搜索": "图鉴与资料",
@@ -59,13 +66,24 @@ def _markdown_escape(text: str) -> str:
     return re.sub(r"([\\`*_{}\[\]()#+.!|>~<>-])", r"\\\1", text)
 
 
-def markdown_text(text: str) -> str:
-    """Format existing plain-text query output as compact Markdown."""
+def markdown_text(
+    text: str,
+    *,
+    headings: tuple[str, ...] = (),
+    images: dict[str, list[tuple[str, str, bool]]] | None = None,
+) -> str:
+    """Format query output with optional asset references below each title."""
+    images = images or {}
     lines: list[str] = []
     for line in _safe_text(text).splitlines():
         stripped = line.strip()
         if not stripped:
             lines.append("")
+        elif stripped in headings:
+            lines.extend(("", f"## {_markdown_escape(stripped)}", ""))
+            for title, url, is_icon in images.get(stripped, ()):
+                size = " #80px #80px" if is_icon else " #360px"
+                lines.extend((f"![{_markdown_escape(title)}{size}]({url})", ""))
         elif stripped in {"任务", "每日必做", "注意", "材料", "菜价", "排行榜"}:
             lines.append(f"**{_markdown_escape(stripped)}**")
         elif match := re.match(r"^(\d+)\.\s+(.+)$", stripped):
@@ -114,11 +132,18 @@ def image_document(
     background: Path | None,
     branding: Path | None = None,
     cover: Path | None = None,
+    pictures: tuple[tuple[str, Path], ...] = (),
 ) -> str:
-    """Build a self-contained HTML document for AstrBot's HTML renderer."""
+    """Build a large, high-contrast HTML document for AstrBot's image renderer."""
+    gallery = []
+    for name, path in pictures:
+        if url := image_data_url(path, max_bytes=1024 * 1024):
+            style = "illustration" if path.parent.name == "guide-cards" else "item-icon"
+            gallery.append(
+                f'<figure class="{style}"><img src="{url}" alt="" />'
+                f"<figcaption>{html.escape(name)}</figcaption></figure>"
+            )
     safe_lines = _safe_text(body).splitlines()
-    # The query output already starts with its subject (and often an item name).
-    # Keep that line in the body exactly once instead of repeating it as a title.
     lines = list(safe_lines)
     if lines and lines[0].strip() == title.strip():
         lines.pop(0)
@@ -136,11 +161,11 @@ def image_document(
     icon = image_data_url(branding, max_bytes=256 * 1024)
     banner = image_data_url(cover, max_bytes=512 * 1024)
     background_url = image_data_url(background)
-    background_css = "background-color:#20332d;"
+    background_css = "background-color:#263d30;"
     if background_url:
         background_css += (
-            "background-image:linear-gradient(180deg,rgba(14,27,37,.28),"
-            f'rgba(14,27,37,.48)),url("{background_url}");'
+            "background-image:linear-gradient(180deg,rgba(15,34,27,.19),"
+            f'rgba(15,34,27,.40)),url("{background_url}");'
             "background-repeat:no-repeat;background-position:center center;"
             "background-size:cover;"
         )
@@ -148,26 +173,34 @@ def image_document(
         f"""\
         <!doctype html>
         <html lang="zh-CN"><head><meta charset="utf-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <meta name="viewport" content="width={IMAGE_WIDTH},height={IMAGE_VIEWPORT_HEIGHT},initial-scale=1">
         <style>
         *{{box-sizing:border-box}}
-        html,body{{width:900px;min-height:680px;margin:0}}
-        html{{background-color:#20332d}}
-        body{{padding:28px;color:#fff;{background_css}
+        html,body{{width:{IMAGE_WIDTH}px;min-height:{IMAGE_VIEWPORT_HEIGHT}px;margin:0}}
+        html{{background-color:#263d30}}
+        body{{padding:34px;color:#fff;{background_css}
         font-family:'Noto Sans CJK SC','Noto Sans SC','Microsoft YaHei',sans-serif}}
-        main{{min-height:624px;padding:24px 28px;border-radius:24px;
-        background:rgba(13,28,34,.78);box-shadow:0 12px 40px rgba(0,0,0,.2)}}
-        h1{{margin:0 0 12px;font-size:26px;line-height:1.35}}
-        .brand{{float:right;width:42px;height:42px;object-fit:cover;border-radius:12px;margin:-8px -12px 8px 16px}}
-        .cover{{display:block;width:100%;height:160px;object-fit:cover;border-radius:14px;margin:12px 0 16px}}
-        .step{{display:flex;align-items:baseline;gap:12px;padding:8px 12px;border-radius:10px;background:#ffffff12}}
-        .step span{{min-width:24px;text-align:center;border-radius:8px;background:#b4dc9d;color:#17231f;font-weight:700}}
-        p{{margin:5px 0;line-height:1.38;font-size:15px;overflow-wrap:anywhere}}
-        .space{{height:4px}}
+        main{{min-height:{IMAGE_VIEWPORT_HEIGHT - 68}px;padding:36px 42px;border-radius:24px;
+        background:#132d28;box-shadow:0 12px 36px rgba(0,0,0,.24)}}
+        h1{{margin:0 0 22px;font-size:52px;line-height:1.3;overflow-wrap:anywhere}}
+        .brand{{float:right;width:64px;height:64px;object-fit:cover;border-radius:16px;margin:0 0 12px 24px}}
+        .cover{{display:block;width:100%;height:184px;object-fit:cover;border-radius:16px;margin:14px 0 22px}}
+        .step{{display:flex;align-items:baseline;gap:16px;padding:10px 16px;border-radius:12px;background:#ffffff12}}
+        .step span{{flex:none;min-width:40px;text-align:center;border-radius:8px;background:#c4dfaa;color:#203528;font-weight:700}}
+        p{{margin:10px 0;line-height:1.48;font-size:36px;font-weight:500;overflow-wrap:anywhere}}
+        .space{{height:10px}}
+        .gallery{{display:flex;align-items:flex-start;flex-wrap:wrap;gap:18px;margin:0 0 24px}}
+        figure{{margin:0;max-width:100%;text-align:center}}
+        figure img{{display:block;max-width:100%;height:auto;border-radius:14px}}
+        .item-icon{{width:150px}}
+        .item-icon img{{width:112px;height:112px;object-fit:contain;margin:auto;background:#ffffff12}}
+        .illustration{{width:380px}}
+        figcaption{{font-size:26px;margin-top:6px;overflow-wrap:anywhere}}
         </style></head><body><main>
         {f'<img class="brand" src="{icon}" alt="" />' if icon else ""}
         <h1>{html.escape(title[:80])}</h1>
         {f'<img class="cover" src="{banner}" alt="" />' if banner else ""}
+        {'<div class="gallery">' + "".join(gallery) + "</div>" if gallery else ""}
         {"".join(blocks)}</main></body></html>
         """
     )

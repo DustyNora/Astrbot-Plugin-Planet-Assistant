@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import groupby
 from typing import Any
 
 # The bundled datasets mix display fields with import metadata and raw game IDs.
@@ -32,11 +33,12 @@ FIELDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
     ("种子来源", ("giteeDetail.seeds_way",)),
     ("生长时间", ("giteeDetail.time",)),
-    ("用途", ("usage",)),
+    ("用途", ("usage", "derivedUsage")),
     ("售价", ("sellPrice",)),
     ("厨具", ("cooker",)),
     ("烹饪等级", ("cookingLevel",)),
     ("食材", ("ingredients", "slots")),
+    ("食材分类", ("foodTags",)),
     ("体力", ("stamina", "strength")),
     ("效果", ("effects", "buff")),
     ("风味", ("cuisine",)),
@@ -112,6 +114,42 @@ def _text(value: Any) -> str:
     return ""
 
 
+def _ingredient_text(slot: Any) -> str:
+    if not isinstance(slot, dict):
+        return _text(slot)
+    quality = _text(slot.get("quality"))
+    details = [quality] if quality else []
+    if names := slot.get("names"):
+        label = " 或 ".join(_text(name) for name in names)
+        for name, examples in slot.get("examples", {}).items():
+            prefix = f"{name}例如：" if len(names) > 1 else "例如："
+            details.append(prefix + _text(examples))
+    elif label := _text(slot.get("type")):
+        if alternatives := slot.get("anyOf"):
+            details.append("可选：" + " 或 ".join(_text(name) for name in alternatives))
+    else:
+        return _text(slot)
+    return f"{label}（{'；'.join(details)}）" if details else label
+
+
+def _ingredient_lines(slots: list, *, label: str = "食材") -> list[str]:
+    parts = []
+    for slot, same_slots in groupby(map(_ingredient_text, slots)):
+        count = len(list(same_slots))
+        if slot:
+            parts.append(f"{slot} ×{count}" if count > 1 else slot)
+    lines = [f"{label}：" + " ＋ ".join(parts)] if parts else []
+    notes = dict.fromkeys(
+        note
+        for slot in slots
+        if isinstance(slot, dict)
+        if (note := _text(slot.get("note")))
+    )
+    if notes:
+        lines.append("食材说明：" + "；".join(notes))
+    return lines
+
+
 def _poster_step_text(value: Any) -> str:
     if not isinstance(value, dict):
         return _text(value)
@@ -120,11 +158,36 @@ def _poster_step_text(value: Any) -> str:
     return f"{title}：{detail}" if title and detail else title or detail
 
 
-def record_lines(row: dict) -> list[str]:
+def record_lines(row: dict, *, max_line_chars: int = 240) -> list[str]:
     lines: list[str] = []
     for label, paths in FIELDS:
+        if label == "用途":
+            usage = list(
+                dict.fromkeys(
+                    value
+                    for path in paths
+                    if (raw_value := _get(row, path))
+                    for value in (
+                        [_text(item) for item in raw_value]
+                        if isinstance(raw_value, list)
+                        else [_text(raw_value)]
+                    )
+                    if value
+                )
+            )
+            if usage:
+                lines.append(f"用途：{'；'.join(usage)}")
+            continue
         for path in paths:
             raw = _get(row, path)
+            if label == "食材" and isinstance(raw, list):
+                ingredient_label = (
+                    "对应菜肴" if row.get("category") == "奇迹盛宴" else label
+                )
+                if ingredients := _ingredient_lines(raw, label=ingredient_label):
+                    lines.extend(ingredients)
+                    break
+                continue
             if label == "步骤" and isinstance(raw, list):
                 items = [_poster_step_text(item) for item in raw[:8]]
                 items = [item for item in items if item]
@@ -145,7 +208,12 @@ def record_lines(row: dict) -> list[str]:
             if value := _text(raw):
                 lines.append(f"{label}：{value}")
                 break
-    return [line[:239].rstrip() + "…" if len(line) > 240 else line for line in lines]
+    return [
+        line[: max_line_chars - 1].rstrip() + "…"
+        if len(line) > max_line_chars
+        else line
+        for line in lines
+    ]
 
 
 def join_reply(blocks: list[str]) -> str:

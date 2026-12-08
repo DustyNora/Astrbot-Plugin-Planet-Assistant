@@ -13,6 +13,7 @@ coverage/
 .env.*
 
 # 本地工作区与测试备份
+/.android/
 /.operit/
 /.astrbot-migration-backup/
 /.astrbot-smoke/
@@ -21,3 +22,5 @@ coverage/
 
 # Private APK-extracted raw Unity assets; never ship with the plugin
 /resources/branding/apk-extracted/
+.cache/taptap-review/
+scripts/check_js.mjs

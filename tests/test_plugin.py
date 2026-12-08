@@ -5,6 +5,7 @@ import importlib
 import json
 import sys
 import types
+from collections import Counter
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -23,10 +24,13 @@ def load_plugin_module():
     event_module = types.ModuleType("astrbot.api.event")
 
     class DummyFilter:
-        def regex(self, *_args, **_kwargs):
+        class CustomFilter:
+            pass
+
+        def custom_filter(self, *_args, **_kwargs):
             return lambda fn: fn
 
-        def command(self, *_args, **_kwargs):
+        def button_action(self, action_id):
             return lambda fn: fn
 
     event_module.filter = DummyFilter()
@@ -56,7 +60,9 @@ class FakeResult:
         self.text = text
         self.image = image
         self.use_markdown_ = None
-        self.chain = self
+        self.chain = []
+        self.attachments = []
+        self.use_t2i_ = None
 
     def __contains__(self, value):
         return value in self.text
@@ -73,6 +79,14 @@ class FakeResult:
 
     def message(self, text):
         self.text = text
+        return self
+
+    def file_image(self, path):
+        self.attachments.append(Path(path))
+        return self
+
+    def use_t2i(self, value):
+        self.use_t2i_ = value
         return self
 
 
@@ -157,14 +171,23 @@ def test_settings_schema_and_standalone_page_are_present():
     assert schema["enabled_group_ids"]["default"] == []
     assert schema["reply_mode"]["default"] == "text"
     assert set(schema["reply_mode"]["options"]) == {"text", "image", "markdown"}
+    assert schema["reply_group_modes"]["default"] == {}
+    assert schema["reply_command_modes"]["default"] == {}
+    assert 'id="reply-overrides"' in (
+        PLUGIN_DIR / "views/settings/index.html"
+    ).read_text(encoding="utf-8")
     view_dir = PLUGIN_DIR / "views/settings"
     page = (view_dir / "index.html").read_text(encoding="utf-8")
     assert '<script type="module" src="./app.js">' in page
-    assert 'id="groups" class="group-list"' in page
-    assert "群号在插件配置的列表控件中逐项增删" in page
+    assert 'id="live-refresh"' in page and 'id="live-minutes"' in page
+    assert 'id="groups" class="group-state"' in page
     app = (view_dir / "app.js").read_text(encoding="utf-8")
     assert 'bridge.apiPost("settings"' in app
+    assert 'bridge.apiPost("live-reference/refresh"' in app
     assert 'import { guideLibrary } from "./planet.js"' in app
+    assert 'id="library-sources"' in page
+    assert "reply_group_modes" in app and "reply_command_modes" in app
+    assert "TapTap 星布谷地社区" in (PLUGIN_DIR / "main.py").read_text(encoding="utf-8")
     assert all(
         path.startswith("resources/backgrounds/")
         for path in schema["scene_backgrounds"]["default"].values()
@@ -178,7 +201,7 @@ def test_settings_api_persists_allowlist_and_output_options():
 
     async def verify():
         module = load_plugin_module()
-        config = FakeConfig()
+        config = FakeConfig(official_market_cookie="sensitive-cookie-test")
         calls = {}
 
         class WebRequest:
@@ -186,6 +209,8 @@ def test_settings_api_persists_allowlist_and_output_options():
                 return {
                     "enabled_group_ids": ["123456789"],
                     "reply_mode": "markdown",
+                    "reply_group_modes": {"guides": "image"},
+                    "reply_command_modes": {"作物": "text"},
                     "scene_backgrounds": {"攻略": ""},
                 }
 
@@ -203,15 +228,44 @@ def test_settings_api_persists_allowlist_and_output_options():
 
             context = types.SimpleNamespace(register_web_api=register)
             plugin = module.PlanetAssistantPlugin(context, config)
-            assert len(calls) == 4
+            assert len(calls) == 7
+            assert (f"/{module.PLUGIN_NAME}/codex", ("GET",)) in calls
             assert (f"/{module.PLUGIN_NAME}/guide-media/<key>", ("GET",)) in calls
+            assert (f"/{module.PLUGIN_NAME}/live-reference", ("GET",)) in calls
+            assert (f"/{module.PLUGIN_NAME}/live-reference/refresh", ("POST",)) in calls
             saved = await calls[(f"/{module.PLUGIN_NAME}/settings", ("POST",))]()
 
         assert saved["ok"]["enabled_group_ids"] == ["123456789"]
         assert saved["ok"]["reply_mode"] == "markdown"
+        assert saved["ok"]["reply_group_modes"] == {"guides": "image"}
+        assert saved["ok"]["reply_command_modes"] == {"作物": "text"}
+        from planet_assistant_test_plugin.reply_modes import resolve_mode
+
+        assert (
+            resolve_mode("攻略", "text", plugin._reply_groups, plugin._reply_commands)
+            == "image"
+        )
+        assert (
+            resolve_mode(
+                "作物", "markdown", plugin._reply_groups, plugin._reply_commands
+            )
+            == "text"
+        )
+        assert (
+            resolve_mode(
+                "菜谱", "markdown", plugin._reply_groups, plugin._reply_commands
+            )
+            == "markdown"
+        )
+        assert resolve_mode("未知", "text", {}, {}) == "text"
+        assert saved["ok"]["live_reference_mode"] == "auto"
+        assert saved["ok"]["live_reference_refresh_minutes"] == 60
         assert config.saved is True
         assert config["scene_backgrounds"]["攻略"] == ""
         assert config["enabled_group_ids"] == ["123456789"]
+        assert config["reply_group_modes"] == {"guides": "image"}
+        assert config["reply_command_modes"] == {"作物": "text"}
+        assert config["official_market_cookie"] == "sensitive-cookie-test"
         assert "group_ids" not in config
         assert plugin._enabled_group_ids == {"123456789"}
         groups = {"123456789"}
@@ -226,6 +280,208 @@ def test_settings_api_persists_allowlist_and_output_options():
         )
 
     asyncio.run(verify())
+
+
+def test_live_refresh_configuration_failure_recovery_and_web_routes():
+    class FakeConfig(dict):
+        def save_config(self):
+            self.saved = True
+
+    async def verify():
+        module = load_plugin_module()
+        from planet_assistant_test_plugin import live_reference
+
+        config = FakeConfig(
+            live_reference_mode="manual", live_reference_refresh_minutes=17
+        )
+        routes = {}
+        payload = {}
+
+        async def json_payload(default=None):
+            return payload
+
+        web = types.ModuleType("astrbot.api.web")
+        web.request = types.SimpleNamespace(json=json_payload)
+        web.json_response = lambda data: {"ok": data}
+        web.error_response = lambda message, status_code=400: {
+            "error": message,
+            "status": status_code,
+        }
+        with patch.dict(sys.modules, {"astrbot.api.web": web}):
+            context = types.SimpleNamespace(
+                register_web_api=lambda route, handler, methods, description: (
+                    routes.__setitem__((route, tuple(methods)), handler)
+                )
+            )
+            plugin = module.PlanetAssistantPlugin(context, config)
+            assert len(routes) == 7
+            assert plugin._plugin_data["live_reference_refresh_minutes"] == 17
+            await plugin.initialize()
+            assert plugin._live._scheduler is None
+            status_route = routes[f"/{module.PLUGIN_NAME}/live-reference", ("GET",)]
+            refresh_route = routes[
+                f"/{module.PLUGIN_NAME}/live-reference/refresh", ("POST",)
+            ]
+            assert not (await status_route())["ok"]["attempted_at"]
+
+            sources = live_reference.SOURCES
+            news = sources[1]
+            row = {
+                "name": "季节公告",
+                "official": True,
+                "online": True,
+                "stale": False,
+                "checkedAt": "2026-12-07T12:00:00+00:00",
+                "date": "2026-12-07",
+                "source": {
+                    "site": news.name,
+                    "url": "https://planet.hoyoverse.com/zh-cn/news?detail=1",
+                },
+                "topics": ["沐雪季"],
+            }
+            calls = 0
+            started = asyncio.Event()
+            gate = asyncio.Event()
+
+            async def fetch():
+                nonlocal calls
+                calls += 1
+                started.set()
+                await gate.wait()
+                return {
+                    source: [row] if source == news else ValueError("离线")
+                    for source in sources
+                }
+
+            plugin._live.client.fetch = fetch
+            update = asyncio.create_task(refresh_route())
+            await asyncio.wait_for(started.wait(), timeout=1)
+            update2 = asyncio.create_task(plugin._live.refresh())
+            await asyncio.sleep(0)
+            gate.set()
+            response, _ = await asyncio.gather(update, update2)
+            assert calls == 1
+            status = response["ok"]
+            last_success = status["checked_at"]
+            assert last_success and last_success == status["sources"][1]["checked_at"]
+            assert status["sources"][0]["error"] == "离线"
+            assert plugin._live.records()[0]["name"] == "季节公告"
+            assert not plugin._live.records()[0]["stale"]
+
+            async def reply(command):
+                [result] = [
+                    item async for item in plugin.on_planet_command(FakeEvent(command))
+                ]
+                return result.text
+
+            for command in ("在线资料", "搜索", "游戏资料"):
+                text = await reply(f"/Planet {command} 沐雪季")
+                assert "季节公告" in text and row["source"]["url"] in text
+                if command != "在线资料":
+                    assert text.split("\n\n", 1)[1].startswith("季节公告\n")
+
+            async def offline_fetch():
+                return {source: ValueError("网络中断") for source in sources}
+
+            plugin._live.client.fetch = offline_fetch
+            status = (await refresh_route())["ok"]
+            assert status["checked_at"] == last_success
+            assert status["sources"][1]["checked_at"] == last_success
+            assert status["sources"][1]["error"] == "网络中断"
+            assert "上次成功" in await reply("/Planet 在线资料 沐雪季")
+            assert plugin._live.records()[0]["name"] == "季节公告"
+            assert plugin._live.records()[0]["stale"]
+            plugin._live.client.fetch = fetch
+            assert not (await refresh_route())["ok"]["sources"][1]["error"]
+            assert not plugin._live.records()[0]["stale"]
+            settings = await routes[(f"/{module.PLUGIN_NAME}/settings", ("GET",))]()
+            assert settings["ok"]["live_reference"]["sources"]
+
+            payload.update(
+                live_reference_mode="auto", live_reference_refresh_minutes=31
+            )
+            saved = await routes[(f"/{module.PLUGIN_NAME}/settings", ("POST",))]()
+            assert saved["ok"]["live_reference_refresh_minutes"] == 31
+            assert config.saved and config["live_reference_mode"] == "auto"
+            assert plugin._live._scheduler is not None
+            payload["live_reference_refresh_minutes"] = 0
+            invalid = await routes[(f"/{module.PLUGIN_NAME}/settings", ("POST",))]()
+            assert invalid["status"] == 400
+            await plugin.terminate()
+            assert plugin._live.closed and plugin._live._scheduler is None
+            assert plugin._live.client._session is None
+            assert (await refresh_route())["status"] == 503
+
+    asyncio.run(verify())
+
+
+def test_live_sources_parse_bounded_official_feed():
+    load_plugin_module()
+    from planet_assistant_test_plugin import live_reference
+
+    sources = live_reference.SOURCES
+    parse_live_page = live_reference.parse_live_page
+    refresh_minutes = live_reference.refresh_minutes
+    assert refresh_minutes(1) == 1
+    assert refresh_minutes("10080") == 10080
+    assert refresh_minutes(True) is None
+    assert refresh_minutes(1.5) is None
+    assert refresh_minutes(10081) is None
+    source = sources[1]
+    page = json.dumps(
+        {
+            "retcode": 0,
+            "data": {
+                "list": [
+                    {
+                        "sTitle": "沐雪季活动公告",
+                        "iInfoId": 167638,
+                        "dtStartTime": "2026-12-04 12:00:00",
+                    }
+                ]
+            },
+        }
+    )
+    [row] = parse_live_page(source, page)
+    assert row["official"] and row["online"]
+    assert row["date"] == "2026-12-04"
+    assert row["source"]["url"].endswith("/zh-cn/news/detail/167638")
+    for bad in ("<html><h1>Access denied</h1></html>", "garbage"):
+        try:
+            parse_live_page(source, bad)
+        except (ValueError, json.JSONDecodeError):
+            pass
+        else:
+            raise AssertionError("无效来源响应必须拒绝")
+    try:
+        parse_live_page(sources[4], "<h1>Access denied</h1>")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("不能把拒绝访问页解析为可用资料")
+
+
+def test_news_source_urls_use_canonical_detail_path():
+    load_plugin_module()
+    from planet_assistant_test_plugin import live_reference
+
+    source = live_reference.SOURCES[1]
+    payload = json.dumps(
+        {
+            "retcode": 0,
+            "data": {
+                "list": [
+                    {
+                        "sTitle": "沐雪季活动公告",
+                        "iInfoId": 167638,
+                        "dtStartTime": "2026-12-04 12:00:00",
+                    }
+                ]
+            },
+        }
+    )
+    [row] = live_reference.parse_live_page(source, payload)
+    assert row["source"]["url"].endswith("/zh-cn/news/detail/167638")
 
 
 def test_background_preview_returns_bridge_ready_image_url():
@@ -280,6 +536,10 @@ def test_reply_modes_apply_markdown_and_image_with_fallback():
         plugin.html_render = AsyncMock(return_value="https://image.example/result.png")
         result = await plugin._reply(event, "树胶\n分类：材料", "图鉴")
         assert result.image and result.text == "https://image.example/result.png"
+        options = plugin.html_render.await_args.kwargs["options"]
+        assert options["type"] == "png"
+        assert options["device_scale_factor_level"] == "ultra"
+        assert options["viewport_width"] >= 1000
         plugin.html_render.side_effect = RuntimeError("render failed")
         result = await plugin._reply(event, "树胶", "图鉴")
         assert not result.image and result.text == "树胶"
@@ -291,55 +551,85 @@ def test_group_allowlist_is_per_group_and_does_not_block_private_chat():
     module = load_plugin_module()
     allowed = {"12345"}
     assert module.PlanetAssistantPlugin._group_allowed(
-        FakeEvent("p图鉴", group_id="12345", group=True), allowed
+        FakeEvent("/Planet 图鉴", group_id="12345", group=True), allowed
     )
     assert not module.PlanetAssistantPlugin._group_allowed(
-        FakeEvent("p图鉴", group_id="99999", group=True), allowed
+        FakeEvent("/Planet 图鉴", group_id="99999", group=True), allowed
     )
     assert module.PlanetAssistantPlugin._group_allowed(
-        FakeEvent("p图鉴", group_id="99999", private=True), allowed
+        FakeEvent("/Planet 图鉴", group_id="99999", private=True), allowed
     )
-    assert not module.PlanetAssistantPlugin._group_allowed(FakeEvent("p图鉴"), allowed)
     assert not module.PlanetAssistantPlugin._group_allowed(
-        FakeEvent("p图鉴", group=True), allowed
+        FakeEvent("/Planet 图鉴"), allowed
     )
-    assert module.PlanetAssistantPlugin._group_allowed(FakeEvent("p图鉴"), set())
+    assert not module.PlanetAssistantPlugin._group_allowed(
+        FakeEvent("/Planet 图鉴", group=True), allowed
+    )
+    assert module.PlanetAssistantPlugin._group_allowed(FakeEvent("/Planet 图鉴"), set())
     assert module.PlanetAssistantPlugin._group_allowed(
-        FakeEvent("p图鉴", private=True), allowed
+        FakeEvent("/Planet 图鉴", private=True), allowed
     )
 
 
 def test_help_is_specific_to_available_features():
     module = load_plugin_module()
     plugin = module.PlanetAssistantPlugin(None)
-    help_text = plugin._help_text(FakeEvent("p帮助"))
+    help_text = plugin._help_text(FakeEvent("/Planet 帮助"))
     for text in (
         "默认先显示名称或别名完整命中的条目",
-        "p作物 番茄",
-        "p作物 精确 丰硕番茄",
-        "p菜谱 清炖草鱼汤",
-        "p友邻 云果",
-        "p花卉 白冰凌花",
-        "p杂交 奶桃冰凌花",
-        "p星屿 竹叶之屿",
-        "p星海 竹夜之屿",
-        "p攻略 开荒",
-        "p列表 生物",
-        "p菜价 辣椒",
-        "p排行 樱鳟",
+        "/Planet 作物 番茄",
+        "/Planet 作物 精确 丰硕番茄",
+        "/Planet 菜谱 清炖草鱼汤",
+        "/Planet 友邻 云果",
+        "/Planet 花卉 白冰凌花",
+        "/Planet 杂交 奶桃冰凌花",
+        "/Planet 星屿 竹叶之屿",
+        "/Planet 星海 竹夜之屿",
+        "/Planet 攻略 开荒",
+        "/Planet 列表 生物",
+        "/Planet 菜价 辣椒",
+        "/Planet 排行 樱鳟",
     ):
         assert text in help_text
     assert "星布谷地市集助手" not in help_text
-    assert "/planet 图鉴 树胶" in help_text
+    assert "/Planet 图鉴 树胶" in help_text
+    assert "/pp 草鱼能替代海鱼做菜吗？" in help_text
+    assert "`/ai`" not in help_text
+    for alias in ("p", "星布", "星布谷地", "杏鲍菇"):
+        assert f"`/{alias}`" in help_text
+    for alias in ("星布", "星布谷地", "杏鲍菇"):
+        assert f"`#{alias}`" not in help_text
 
 
-def test_parse_command_prefix_aliases():
+def test_parse_command_prefix_aliases_are_exclusive():
     module = load_plugin_module()
-    assert module._parse_command("p图鉴 树胶") == "图鉴 树胶"
-    assert module._parse_command("PP 菜谱 竹笋煲") == "菜谱 竹笋煲"
-    assert module._parse_command("#星布谷地 帮助") == "帮助"
-    assert module._parse_command("planet图鉴 树胶") == "图鉴 树胶"
-    assert module._parse_command("planetbot 图鉴 树胶") is None
+    slash = ("Planet", "planet", "PLANET", "p", "星布", "星布谷地", "杏鲍菇")
+    for alias in slash:
+        assert module._parse_command(f"/{alias} 图鉴 树胶") == "图鉴 树胶"
+        assert module._parse_command(f"/{alias}图鉴 树胶") == "图鉴 树胶"
+        assert module._parse_command(f"/{alias}") == ""
+    for alias in ("星布", "星布谷地", "杏鲍菇"):
+        for message in (f"#{alias} 图鉴 树胶", f"#{alias}图鉴 树胶", f"#{alias}"):
+            assert module._parse_command(message) is None
+        assert module._parse_command(f"/{alias} 图鉴 树胶") == "图鉴 树胶"
+    for message in (
+        "/planetbot 图鉴 树胶",
+        "/ppp 图鉴 树胶",
+        "//p图鉴 树胶",
+        "/#星布图鉴 树胶",
+        "#/星布图鉴 树胶",
+        "讨论 /Planet 图鉴",
+        "/ai 草鱼",
+        "/AI草鱼",
+        "/ai",
+    ):
+        assert module._parse_command(message) is None
+    for prefix in ("/pp", "/PP", "/sou", "/智搜"):
+        assert module._parse_command(prefix + " 草鱼能做什么") == "ai搜 草鱼能做什么"
+        assert module._parse_command(prefix + "草鱼") == "ai搜 草鱼"
+    assert module._parse_command("/pp 图鉴 树胶") == "ai搜 图鉴 树胶"
+    assert module._parse_command("/pp") == "ai搜"
+    assert module._parse_command("/Planet AI搜 草鱼") == "AI搜 草鱼"
 
 
 def test_bundled_dataset_queries():
@@ -359,6 +649,135 @@ def test_bundled_dataset_queries():
         dataset = plugin._find_dataset(key)
         assert dataset is not None, key
         assert plugin._search(dataset[2], query), (key, query)
+
+
+def test_client_recipes_are_named_and_version_scoped():
+    module = load_plugin_module()
+    plugin = module.PlanetAssistantPlugin(None)
+    client = json.loads(
+        (PLUGIN_DIR / "resources/data/client-recipes.json").read_text(encoding="utf-8")
+    )
+    assert client["revision"] == 1774107
+    assert client["platform"] == "StandaloneWindows64"
+    assert len(client["recipes"]) == 154
+    named = [row for row in client["recipes"] if row.get("name")]
+    assert len({row["name"] for row in named}) == 153
+    assert Counter(row["quality"] for row in named) == {"B": 60, "A": 63, "S": 30}
+    assert [row["recipeId"] for row in client["recipes"] if not row.get("name")] == [
+        2140101
+    ]
+    raw_salad = next(row for row in named if row["recipeId"] == 2110033)
+    assert [row["rule"] for row in raw_salad["materials"]] == [
+        "食材_水果",
+        "食材_黄瓜",
+        "食材_胡萝卜",
+    ]
+    recipes, uses = plugin._cooking_data()
+    tea = next(row for row in recipes if row["name"] == "甜饼果茶")
+    assert [slot["names"] for slot in tea["ingredients"]] == [["小麦"], ["水果类"]]
+    salad = next(row for row in recipes if row["name"] == "果蔬沙拉")
+    assert [slot["names"] for slot in salad["ingredients"]] == [
+        ["黄色水果"],
+        ["绿色水果"],
+        ["红色水果"],
+    ]
+    assert {row["recipeId"] for row in recipes if row.get("recipeId")} == {
+        row["recipeId"] for row in named
+    }
+    by_name = {row["name"]: row for row in recipes}
+    assert by_name["新春饺子"]["recipeId"] == 2110070
+    assert by_name["新春饺子"]["cooker"] == "煮锅"
+    assert "新春饺子" in uses["草鱼"]["鱼类"]
+    assert by_name["阳光菠菠蛋糕"]["aliases"] == ["阳光波波蛋糕"]
+    assert by_name["家常什锦砂锅"]["ingredients"][0]["quality"] == "B"
+    assert by_name["珍稀什锦砂锅"]["ingredients"][0]["quality"] == "A"
+
+
+def test_fish_dataset_counts_and_filters():
+    module = load_plugin_module()
+    plugin = module.PlanetAssistantPlugin(None)
+    fish = plugin._find_dataset("鱼类")
+    assert fish is not None and len(fish[2]) == 139
+    assert Counter(row["creatureType"] for row in fish[2]) == {"河鱼": 72, "海鱼": 67}
+    assert Counter(row["quality"] for row in fish[2]) == {
+        "白色": 30,
+        "紫色": 68,
+        "金色": 41,
+    }
+    hits = plugin._search(fish[2], "红钻吸鳅", limit=1)
+    assert hits and hits[0]["weather"] == "雨天"
+    by_habitat = plugin._search(fish[2], "高地 湖泊 雨天 夜晚", limit=139)
+    assert hits[0] in by_habitat
+
+
+def test_codex_api_browses_and_searches_local_records():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(
+            None, {"official_market_cookie": "sensitive-cookie-test"}
+        )
+        web = types.ModuleType("astrbot.api.web")
+        web.request = types.SimpleNamespace(query={})
+        web.json_response = lambda data: data
+        web.error_response = lambda message, status_code: {
+            "error": message,
+            "status": status_code,
+        }
+
+        async def browse(**params):
+            web.request.query = params
+            return await plugin._get_codex()
+
+        with patch.dict(sys.modules, {"astrbot.api.web": web}):
+            for params in (
+                {"category": "../../settings"},
+                {"page": "0"},
+                {"page": "99999"},
+                {"q": "猫" * 81},
+            ):
+                assert (await browse(**params))["status"] == 400
+            assert not plugin._datasets
+            items = await browse(category="items", q="树脂胶")
+            tree_glue = items["items"][0]
+            assert tree_glue["name"] == "树胶"
+            assert dict(tree_glue["quick"])["获取方式"].startswith("推荐：")
+            assert "制作肥料" in dict(tree_glue["quick"])["用途"]
+            assert "sensitive-cookie-test" not in str(items)
+            assert "https://" not in str(tree_glue)
+            assert {row["id"] for row in items["categories"]} == {
+                "all",
+                "items",
+                "crops",
+                "recipes",
+                "neighbors",
+                "creatures",
+                "flowers",
+                "islands",
+                "starsea",
+            }
+            for category, query, name, field in (
+                ("crops", "卷心菜", "卷心菜", "生长时间"),
+                ("recipes", "清炖草鱼汤", "清炖草鱼汤", "食材"),
+                ("neighbors", "外婆菜饭", "云果", "最喜欢的礼物"),
+                ("creatures", "河流 全天", "草鱼", "出没地"),
+                ("flowers", "奶桃冰凌花", "奶桃冰凌花", "杂交亲本"),
+                ("islands", "竹叶之屿", "竹叶之屿", "特产"),
+                ("starsea", "竹夜之屿", "竹夜之屿", "区域"),
+            ):
+                rows = (await browse(category=category, q=query))["items"]
+                row = next(row for row in rows if row["name"] == name)
+                assert dict(row["quick"])[field]
+            first = await browse()
+            second = await browse(page="2")
+            assert first["total"] == second["total"] > 100
+            assert first["page"] == 1 and second["page"] == 2
+            assert len(first["items"]) == len(second["items"]) == 12
+            assert first["items"] != second["items"]
+            last = await browse(page="9999")
+            assert last["page"] == last["pages"]
+            assert (await browse(q="！！！"))["items"] == []
+
+    asyncio.run(verify())
 
 
 def test_community_reference_snapshot_has_traceable_entries():
@@ -390,17 +809,17 @@ def test_community_reference_commands_query_offline():
             patch.object(plugin._market, "_get_session", side_effect=AssertionError),
         ):
             for message, expected in (
-                ("p站点资料 精确 Tomato", ("番茄", "收获等级", "测试期记录")),
+                ("/Planet 站点资料 精确 Tomato", ("番茄", "收获等级", "测试期记录")),
                 (
-                    "p站点资料 甜瓜珍色花茶",
+                    "/Planet 站点资料 甜瓜珍色花茶",
                     ("甜瓜 ×2", "烹饪等级：6级", "Planet Tender"),
                 ),
                 (
-                    "p站点资料 稻草人",
+                    "/Planet 站点资料 稻草人",
                     ("查看田地", "Petit Planet Guide", "终测玩家经验"),
                 ),
-                ("p列表 站点资料", ("站点离线资料", "卷心菜", "首发平台")),
-                ("p站点资料 精确 稻草人", ("没找到",)),
+                ("/Planet 列表 站点资料", ("站点离线资料", "卷心菜", "首发平台")),
+                ("/Planet 站点资料 精确 稻草人", ("没找到",)),
             ):
                 event = FakeEvent(message)
                 [result] = [reply async for reply in plugin.on_planet_command(event)]
@@ -425,10 +844,10 @@ def test_commands_list_and_starsea_dispatch():
         module = load_plugin_module()
         plugin = module.PlanetAssistantPlugin(None)
         for message, expected in (
-            ("p列表 菜谱", "和煦花果茶"),
-            ("p列表 星屿", "禾夏H83区"),
-            ("p星海 竹夜之屿", "竹夜之屿\n"),
-            ("p杂交", "试试 p杂交 奶桃冰凌花。"),
+            ("/Planet 列表 菜谱", "和煦花果茶"),
+            ("/Planet 列表 星屿", "禾夏H83区"),
+            ("/Planet 星海 竹夜之屿", "竹夜之屿\n"),
+            ("/Planet 杂交", "试试 /Planet 杂交 奶桃冰凌花。"),
         ):
             results = [r async for r in plugin.on_planet_command(FakeEvent(message))]
             assert len(results) == 1 and expected in results[0]
@@ -436,18 +855,39 @@ def test_commands_list_and_starsea_dispatch():
     asyncio.run(verify())
 
 
-def test_woken_slash_command_and_regex_do_not_double_reply():
+def test_slash_commands_work_with_and_without_host_wake_prefix_stripping():
     async def verify():
         module = load_plugin_module()
         plugin = module.PlanetAssistantPlugin(None)
-        for names in (
-            ("planet_slash_command", "on_planet_command"),
-            ("on_planet_command", "planet_slash_command"),
+        handler_filter = module._PlanetCommandFilter()
+        for alias in (
+            "Planet",
+            "p",
+            "星布",
+            "星布谷地",
+            "杏鲍菇",
         ):
-            event = FakeEvent("planet 图鉴 树胶")
-            results = [r for name in names async for r in getattr(plugin, name)(event)]
-            assert len(results) == 1 and "树胶\n" in results[0]
-            assert event.message_str == "planet 图鉴 树胶"
+            original = f"/{alias} 图鉴 树胶"
+            for message in (original, original[1:]):
+                event = FakeEvent(message)
+                event.message_obj = types.SimpleNamespace(message_str=original)
+                assert handler_filter.filter(event, {})
+                replies = [r async for r in plugin.on_planet_command(event)]
+                assert len(replies) == 1 and "树胶\n" in replies[0]
+                assert event.message_str == message
+            event = FakeEvent(original[1:], private=True)
+            event.message_obj = types.SimpleNamespace(message_str=event.message_str)
+            assert not handler_filter.filter(event, {})
+            assert not [r async for r in plugin.on_planet_command(event)]
+        invalid = FakeEvent("/p图鉴 树胶")
+        for raw in ("//p图鉴 树胶", "/#星布图鉴 树胶", "#/星布图鉴 树胶"):
+            invalid.message_obj = types.SimpleNamespace(message_str=raw)
+            assert not handler_filter.filter(invalid, {})
+        empty = FakeEvent("星布谷地")
+        empty.message_obj = types.SimpleNamespace(message_str="/星布谷地")
+        assert handler_filter.filter(empty, {})
+        [result] = [r async for r in plugin.on_planet_command(empty)]
+        assert "/Planet 图鉴 树胶" in result.text
 
     asyncio.run(verify())
 
@@ -461,11 +901,16 @@ def test_online_read_only_dispatch_error_and_shutdown():
         )
         plugin._api.close = AsyncMock()
         denied = [
-            r async for r in plugin.on_planet_command(FakeEvent("p排行 提交 樱鳟 50"))
+            r
+            async for r in plugin.on_planet_command(
+                FakeEvent("/Planet 排行 提交 樱鳟 50")
+            )
         ]
         assert "不能发布" in denied[0]
         plugin._api.get_json.assert_not_awaited()
-        results = [r async for r in plugin.on_planet_command(FakeEvent("p排行 樱鳟"))]
+        results = [
+            r async for r in plugin.on_planet_command(FakeEvent("/Planet 排行 樱鳟"))
+        ]
         assert "暂时无法访问" in results[0]
         plugin._api.get_json.assert_awaited_once_with("rankings/top")
         await plugin.terminate()
@@ -474,7 +919,7 @@ def test_online_read_only_dispatch_error_and_shutdown():
     asyncio.run(verify())
 
 
-def test_official_commands_require_opt_in_and_admin_private_chat(monkeypatch):
+def test_official_commands_require_opt_in_and_admin_private_chat():
     async def verify():
         module = load_plugin_module()
         config = {"official_market_enabled": True}
@@ -483,28 +928,28 @@ def test_official_commands_require_opt_in_and_admin_private_chat(monkeypatch):
         plugin._market.crop_board = AsyncMock(return_value={"entries": []})
         plugin._market.close = AsyncMock()
 
-        async def run(plugin, message="p官方商店", *, admin=True, private=True):
+        async def run(plugin, message="/Planet 官方商店", *, admin=True, private=True):
             event = FakeEvent(message, admin=admin, private=private)
             [result] = [reply async for reply in plugin.on_planet_command(event)]
             return result
 
         disabled = module.PlanetAssistantPlugin(None)
         assert "未启用" in await run(disabled)
-        monkeypatch.setenv(module.COOKIE_ENV, "")
         missing = await run(plugin)
-        assert "还没配置市集登录" in missing
-        assert module.COOKIE_ENV not in missing
-        monkeypatch.setenv(module.COOKIE_ENV, "sid=example")
+        assert "未在插件设置中配置登录凭据" in missing
+        assert "official_market_cookie" not in missing
+        plugin._market.shop_home.assert_not_awaited()
+        config["official_market_cookie"] = "sid=example"
         assert "管理员账号私聊" in await run(plugin, admin=False)
         assert "管理员账号私聊" in await run(plugin, private=False)
         plugin._market.shop_home.assert_not_awaited()
         plugin._market.crop_board.assert_not_awaited()
         assert "格连商店" in await run(plugin)
-        assert "菜市看板" in await run(plugin, "p菜市看板")
+        assert "菜市看板" in await run(plugin, "/Planet 菜市看板")
         plugin._market.shop_home.assert_awaited_once_with("sid=example")
         plugin._market.crop_board.assert_awaited_once_with("sid=example")
         plugin._market.shop_home.side_effect = module.MarketLoginRequired()
-        assert "已过期" in await run(plugin, "p官方菜价")
+        assert "已过期" in await run(plugin, "/Planet 官方菜价")
         await plugin.terminate()
         plugin._market.close.assert_awaited_once()
 
@@ -525,6 +970,140 @@ def test_render_and_list_output():
     assert "物品图鉴" in plugin._list_text("物品图鉴", plugin._find_dataset("物品")[2])
 
 
+def test_catalog_search_renders_usage_and_indexes_it():
+    module = load_plugin_module()
+    plugin = module.PlanetAssistantPlugin(None, {})
+    catalog = plugin._find_dataset("图鉴")[2]
+
+    glue = plugin._search(catalog, "树胶", limit=1)
+    assert glue and glue[0]["name"] == "树胶"
+    glue_text = plugin._render_records("树胶", glue)
+    assert "用途：" in glue_text
+    assert "制作肥料" in glue_text
+
+    corn = plugin._search(catalog, "玉米", exact=True)
+    corn_text = plugin._render_records("玉米", corn)
+    assert "可作「谷物类」食材" in corn_text
+    assert "满满大烩菜" not in corn_text
+    rare_corn = plugin._search(catalog, "奇异玉米", exact=True)
+    assert "可用于料理：满满大烩菜" in plugin._render_records("奇异玉米", rare_corn)
+
+    usage_hits = plugin._search(catalog, "制作肥料")
+    assert any(row["name"] == "树胶" for row in usage_hits)
+
+    fish = plugin._search(catalog, "草鱼", limit=1)
+    fish_text = plugin._render_records("草鱼", fish)
+    # The bundled community snapshot states this direct cooking use explicitly.
+    assert "制作清炖草鱼汤" in fish_text
+
+
+def test_recipe_categories_keep_the_original_labels_and_show_optional_examples():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None)
+
+        async def reply(message):
+            [result] = [r async for r in plugin.on_planet_command(FakeEvent(message))]
+            return result.text
+
+        fish = await reply("/Planet 菜谱 精确 时鱼汤")
+        assert "食材：鱼类（B；例如：草鱼" in fish and "×2" in fish
+        assert "食材说明：淡水鱼、海鱼" in fish
+        fruit = await reply("/Planet 菜谱 精确 馥郁瓜果茶")
+        assert "食材：水果类（B；例如：" in fruit and "甜瓜" in fruit and "×2" in fruit
+        tea = await reply("/Planet 菜谱 精确 和煦花果茶")
+        assert "食材：水果类 或 鲜花（B；水果类例如：" in tea
+        assert " ＋ 鲜花（B；例如：" in tea
+        snapshot = await reply("/Planet 菜谱 精确 清炖草鱼汤")
+        assert "食材：鱼类（普通；可选：草鱼 或 青鱼 或 任意河鱼）" in snapshot
+        shrimp = await reply("/Planet 菜谱 精确 水果烤虾拼盘")
+        assert "注意与龙虾不是同一类食材" in shrimp
+
+        catalog_fish = await reply("/Planet 图鉴 精确 草鱼")
+        assert "可作「鱼类」食材：时鱼汤" in catalog_fish
+        catalog_fruit = await reply("/Planet 搜索 精确 菠萝")
+        assert "可作「水果类」食材" in catalog_fruit
+        assert "用途：" in await reply("/Planet 图鉴 淡水鱼")
+        assert "用途：" not in await reply("/Planet 图鉴 精确 牧流云霞布帷幔")
+
+    asyncio.run(verify())
+
+
+def test_recipe_examples_and_catalog_uses_respect_slot_quality_and_food_tags():
+    module = load_plugin_module()
+    plugin = module.PlanetAssistantPlugin(None)
+    recipes, uses = plugin._cooking_data()
+    slots = {row["name"]: row["ingredients"] for row in recipes}
+    assert slots["果香鱼壶"][1]["examples"]["鱼类"][0] == "三色锦鲤"
+    assert "果香鱼壶" in uses["三色锦鲤"]["鱼类"]
+    assert "果香鱼壶" not in uses["草鱼"]["鱼类"]
+    assert "果香鱼壶" not in uses["金鳟"]["鱼类"]
+    assert "梦幻鱼鲜寿司" in uses["金鳟"]["鱼类"]
+    assert "梦幻鱼鲜寿司" not in uses["三色锦鲤"]["鱼类"]
+    assert "斑腰单孔鲀" not in uses  # The food tag says 毒性, not 淡水鱼.
+    assert "虾类" not in uses["波纹龙虾"]
+    assert "海鱼" not in uses["草鱼"]
+    assert "淡水鱼" not in uses["小黄鱼"]
+
+    # The public slot has no grade, but the same slot in the export requires purple.
+    assert slots["潮汐优格"][0]["quality"] == "A"
+    assert "潮汐优格" in uses["奇异菠萝"]["水果类"]
+    assert "潮汐优格" not in uses["菠萝"]["水果类"]
+    assert "潮汐优格" not in uses["梦幻果王菠萝"]["水果类"]
+    assert "果蔬沙拉" in uses["菠萝"]["黄色水果"]
+    assert "果蔬沙拉" in uses["甜瓜"]["绿色水果"]
+    assert "果蔬沙拉" in uses["草莓"]["红色水果"]
+    for food in ("黄瓜", "胡萝卜"):
+        assert all("果蔬沙拉" not in dishes for dishes in uses.get(food, {}).values())
+
+
+def test_non_fish_and_fruit_categories_use_the_same_rules():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None)
+
+        async def reply(message):
+            [result] = [r async for r in plugin.on_planet_command(FakeEvent(message))]
+            return result.text
+
+        porridge = await reply("/Planet 菜谱 精确 海鲜粥")
+        assert "海鲜（B；例如：" in porridge
+        assert "谷物类（B；例如：小麦、水稻、玉米）" in porridge
+        mushrooms = await reply("/Planet 菜谱 精确 菌菇汤")
+        assert "蘑菇（B；例如：香菇、金针菇、平菇） ×2" in mushrooms
+        vegetables = await reply("/Planet 菜谱 精确 三色蔬焗饭")
+        for label in ("绿色蔬菜", "红色蔬菜", "黄色蔬菜"):
+            assert f"{label}（B；例如：" in vegetables
+        assert "可作「绿色蔬菜」食材" in await reply("/Planet 图鉴 精确 黄瓜")
+        assert "可作「鲜花」食材" in await reply("/Planet 图鉴 精确 灿黄百合")
+        lobster = await reply("/Planet 图鉴 精确 波纹龙虾")
+        assert "可作「龙虾」食材" in lobster and "可作「海鲜」食材" in lobster
+        assert "可作「虾类」食材" not in lobster
+        assorted = await reply("/Planet 菜谱 精确 家常什锦饮")
+        assert "素食 或 荤菜" in assorted
+        assert "素食例如：" in assorted and "荤菜例如：" in assorted
+        milk = await reply("/Planet 菜谱 精确 绵绵麦奶")
+        assert "奶（B）" in milk and "奶（B；例如" not in milk
+        feast = await reply("/Planet 菜谱 精确 奇迹盛宴畅饮桶")
+        assert "对应菜肴：饮品" in feast and "食材：饮品" not in feast
+
+    asyncio.run(verify())
+
+
+def test_bwiki_sources_are_searchable_without_replacing_taptap_records():
+    module = load_plugin_module()
+    plugin = module.PlanetAssistantPlugin(None, {})
+    assert len(plugin._source_records()) == 24
+    sources = plugin._community_source_records()
+    assert len(sources) > 24
+    wiki = plugin._search(sources, "玉米")
+    assert any(row["name"] == "玉米" and row["entryType"] == "wiki" for row in wiki)
+    assert any(
+        row["source"]["url"].startswith("https://wiki.biligame.com/xbgd/")
+        for row in wiki
+    )
+
+
 def test_local_search_modes_in_chat():
     async def verify():
         module = load_plugin_module()
@@ -534,20 +1113,20 @@ def test_local_search_modes_in_chat():
             [result] = [r async for r in plugin.on_planet_command(FakeEvent(message))]
             return result.text
 
-        fuzzy = await reply("p作物 番茄")
+        fuzzy = await reply("/Planet 作物 番茄")
         assert fuzzy.startswith("番茄\n") and "\n瘦小番茄\n" in fuzzy
-        assert await reply("p作物 模糊 番茄") == fuzzy
-        exact = await reply("p作物 精确 番茄")
+        assert await reply("/Planet 作物 模糊 番茄") == fuzzy
+        exact = await reply("/Planet 作物 精确 番茄")
         assert exact.startswith("番茄\n") and "\n瘦小番茄\n" not in exact
-        assert "牧流云霞布帷幔" in await reply("p图鉴 帷幔")
-        assert "去掉「精确」试试" in await reply("p图鉴 精确 帷幔")
-        assert (await reply("p图鉴 精确：树脂胶")).startswith("树胶\n")
-        assert (await reply("p搜索 精确 粘胶")).startswith("树胶\n")
-        assert "树胶" in await reply("p搜索 粘")
-        assert (await reply("p图鉴 精确")).startswith("试试 p图鉴")
-        assert "完整名称或别名" in await reply("p图鉴 精确：")
-        assert "奶桃冰凌花" in await reply("p杂交 精确 奶桃冰凌花")
-        assert "禾夏H83区" in await reply("p星屿 H83")
+        assert "牧流云霞布帷幔" in await reply("/Planet 图鉴 帷幔")
+        assert "去掉「精确」试试" in await reply("/Planet 图鉴 精确 帷幔")
+        assert (await reply("/Planet 图鉴 精确：树脂胶")).startswith("树胶\n")
+        assert (await reply("/Planet 搜索 精确 粘胶")).startswith("树胶\n")
+        assert "树胶" in await reply("/Planet 搜索 粘")
+        assert (await reply("/Planet 图鉴 精确")).startswith("试试 /Planet 图鉴")
+        assert "完整名称或别名" in await reply("/Planet 图鉴 精确：")
+        assert "奶桃冰凌花" in await reply("/Planet 杂交 精确 奶桃冰凌花")
+        assert "禾夏H83区" in await reply("/Planet 星屿 H83")
 
     asyncio.run(verify())
 
@@ -583,21 +1162,31 @@ def test_new_game_guides_support_multikeyword_search_and_image_cards():
         async def command(text):
             return await anext(plugin.on_planet_command(FakeEvent(text)))
 
-        result = await command("p图文 钓鱼")
-        assert result.image
-        assert Path(result.text).name == "fishing.png"
-        assert Path(result.text).is_file()
-        missing = await command("p图文 不存在")
-        assert not missing.image and "没找到" in missing.text
+        result = await command("/Planet 攻略 钓鱼")
+        assert "钓鱼" in result.text and not result.image
+        assert any(
+            path.name == "fishing.png" and path.is_file() for path in result.attachments
+        )
+        missing = await command("/Planet 攻略 不存在")
+        assert not missing.attachments and "没找到" in missing.text
+        removed = await command("/Planet 图文 钓鱼")
+        assert "没找到这条指令" in removed.text and not removed.attachments
         settings = json.loads(
             (PLUGIN_DIR / "resources/data/game-reference.json").read_text(
                 encoding="utf-8"
             )
         )
-        assert len(settings["items"]) == 10
+        assert len(settings["items"]) == 14
+        cards = [row["card"] for row in settings["items"] if row.get("card")]
+        assert len(cards) == 10
         assert all(
-            (PLUGIN_DIR / "resources/guide-cards" / f"{row['card']}.png").is_file()
+            (PLUGIN_DIR / "resources/guide-cards" / f"{card}.png").is_file()
+            for card in cards
+        )
+        assert all(
+            row["source"]["url"].startswith("https://")
             for row in settings["items"]
+            if not row.get("card")
         )
 
     asyncio.run(verify())
@@ -647,18 +1236,165 @@ def test_help_shows_examples_without_internal_labels():
     async def verify():
         module = load_plugin_module()
         plugin = module.PlanetAssistantPlugin(None, {"official_market_enabled": True})
-        event = FakeEvent("p帮助")
+        event = FakeEvent("/Planet 帮助")
         [result] = [reply async for reply in plugin.on_planet_command(event)]
         result = result.text
         assert result.splitlines()[0] == "星布谷地 · 游戏资料助手"
         assert "【模糊查找】" in result and "【星光小站】" in result
-        assert "p菜价 辣椒" in result
+        assert "/Planet 菜价 辣椒" in result
         assert "适配版" not in result and "AstrBot" not in result
-        assert "p官方菜价" not in result
-        event = FakeEvent("p帮助", admin=True, private=True)
+        assert "/Planet 官方菜价" not in result
+        event = FakeEvent("/Planet 帮助", admin=True, private=True)
         [admin_result] = [reply async for reply in plugin.on_planet_command(event)]
-        assert "p官方菜价" in admin_result.text
+        assert "/Planet 官方菜价" in admin_result.text
         assert "星布谷地市集助手" in admin_result.text
         assert "米哈游" not in admin_result.text
+
+    asyncio.run(verify())
+
+
+def test_reply_mode_hierarchy_validates_and_legacy_defaults():
+    module = load_plugin_module()
+    from planet_assistant_test_plugin.reply_modes import (
+        COMMAND_IDS,
+        GROUP_IDS,
+        clean_overrides,
+        resolve_mode,
+    )
+
+    plugin = module.PlanetAssistantPlugin(None, {"reply_mode": "image"})
+    assert plugin._reply_mode == "image"
+    assert plugin._reply_groups == {}
+    assert plugin._reply_commands == {}
+    assert "guides" in GROUP_IDS and "攻略" in COMMAND_IDS
+    assert clean_overrides({"unknown": "text"}, GROUP_IDS) == {}
+    for value in ({"guides": "unknown"}, {"unknown": "text"}):
+        try:
+            clean_overrides(value, GROUP_IDS, strict=True)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid override must be rejected")
+    assert (
+        resolve_mode("攻略", "markdown", {"guides": "image"}, {"攻略": "text"})
+        == "text"
+    )
+
+
+def test_taptap_reference_records_and_neighbor_cards_are_local_and_provenanced():
+    module = load_plugin_module()
+    records = module.PlanetAssistantPlugin(None, {})._source_records()
+    assert len(records) == 24
+    assert all(
+        row.get("source", {}).get("url", "").startswith("https://www.taptap.cn/")
+        for row in records
+    )
+    assert len([row for row in records if row["entryType"] == "portrait"]) == 12
+    assert (
+        sum(1 for _ in (PLUGIN_DIR / "resources/guide-cards").glob("neighbor-876*.png"))
+        == 12
+    )
+
+
+def test_taptap_source_and_neighbor_image_commands_dispatch():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None, {})
+
+        async def response(message):
+            [result] = [
+                item async for item in plugin.on_planet_command(FakeEvent(message))
+            ]
+            return result
+
+        daily = await response("/Planet 资料来源 每日必做")
+        assert "每日必做清单" in daily.text
+        assert (
+            "https://www.taptap.cn/app/776320/strategy/entity-collection/423178"
+            in daily.text
+        )
+        index = await response("/Planet 资料来源")
+        assert "TapTap 社区资料索引" in index.text
+        assert "星布谷地 BWIKI" in index.text
+        neighbor = await response("/Planet 友邻 云果")
+        assert "云果" in neighbor.text
+        assert any(
+            path.name == "neighbor-876920641163363303.png"
+            for path in neighbor.attachments
+        )
+        assert any(path.suffix == ".webp" for path in neighbor.attachments)
+
+    asyncio.run(verify())
+
+
+def test_recipe_category_display_and_fish_list_commands():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None)
+
+        async def reply(command):
+            [result] = [r async for r in plugin.on_planet_command(FakeEvent(command))]
+            return result.text
+
+        salad = await reply("/Planet 菜谱 精确 果蔬沙拉")
+        assert all(label in salad for label in ("黄色水果", "绿色水果", "红色水果"))
+        assert "黄瓜" not in salad and "胡萝卜" not in salad
+        tea = await reply("/Planet 菜谱 精确 甜饼果茶")
+        assert "小麦" in tea and "水果类" in tea and "奶" not in tea
+        assert "阳光菠菠蛋糕" in await reply("/Planet 菜谱 精确 阳光波波蛋糕")
+        fish_list = (await reply("/Planet 列表 鱼类")).splitlines()
+        names = {
+            name
+            for line in fish_list[1:]
+            if line and not line.endswith("。")
+            for name in line.split("、")
+        }
+        assert names == {row["name"] for row in plugin._find_dataset("鱼类")[2]}
+        assert "139 种" in await reply("/Planet 鱼类")
+        red = await reply("/Planet 鱼 红钻吸鳅")
+        assert "雨天" in red and "湖泊" in red
+
+    asyncio.run(verify())
+
+
+def test_ai_uses_selected_or_session_provider_and_passes_local_evidence():
+    async def verify():
+        module = load_plugin_module()
+        ctx = types.SimpleNamespace(
+            get_all_providers=lambda: [
+                types.SimpleNamespace(
+                    meta=lambda: types.SimpleNamespace(
+                        id="local-test", model="测试模型"
+                    )
+                )
+            ],
+            get_current_chat_provider_id=AsyncMock(return_value="session-test"),
+            llm_generate=AsyncMock(),
+        )
+        for selected, provider in (("", "session-test"), ("local-test", "local-test")):
+            ctx.llm_generate.reset_mock()
+            ctx.get_current_chat_provider_id.reset_mock()
+            ctx.llm_generate.side_effect = [
+                types.SimpleNamespace(completion_text='["果蔬沙拉"]'),
+                types.SimpleNamespace(completion_text="按水果颜色配料。[1]"),
+            ]
+            plugin = module.PlanetAssistantPlugin(ctx, {"ai_provider_id": selected})
+            event = FakeEvent("/pp 果蔬沙拉用哪些食材？", private=True)
+            event.unified_msg_origin = "test-origin"
+            [result] = [r async for r in plugin.on_planet_command(event)]
+            assert "按水果颜色配料。[1]" in result.text
+            assert any(path.suffix == ".webp" for path in result.attachments)
+            assert [
+                call.kwargs["chat_provider_id"]
+                for call in ctx.llm_generate.await_args_list
+            ] == [provider, provider]
+            prompt = json.loads(ctx.llm_generate.await_args.kwargs["prompt"])
+            assert (
+                "黄色水果" in prompt["资料"]["1"] and "黄瓜" not in prompt["资料"]["1"]
+            )
+            if selected:
+                ctx.get_current_chat_provider_id.assert_not_awaited()
+            else:
+                ctx.get_current_chat_provider_id.assert_awaited_once_with("test-origin")
 
     asyncio.run(verify())

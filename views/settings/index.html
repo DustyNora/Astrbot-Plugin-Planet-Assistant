@@ -1,68 +1,158 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>星布谷地助手</title>
-  <style>
-    :root{color-scheme:dark;font-family:"Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;color:#f6f7f2;background:#18241f}
-    *{box-sizing:border-box}body{margin:0;padding:28px;background:radial-gradient(ellipse at top,#31483c,#18241f 70%);min-height:100vh}
-    main{max-width:1120px;margin:auto}.brand{width:56px;height:56px;object-fit:cover;border-radius:16px;float:right;box-shadow:0 8px 22px #0005}h1{font-size:28px;margin:0 0 6px}.lead{color:#c1cec2;margin:0 0 24px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-    section{padding:20px;border:1px solid #ffffff20;border-radius:18px;background:#ffffff0c;box-shadow:0 12px 32px #0002}
-    h2{font-size:17px;margin:0 0 14px}label{display:block;font-size:13px;color:#d5ded4;margin:13px 0 6px}
-    select,input,textarea{width:100%;padding:10px 12px;border:1px solid #ffffff26;border-radius:10px;background:#17231f;color:#fff;font:inherit;margin-bottom:8px}
-    textarea{resize:vertical;min-height:112px;line-height:1.65}
-    .preview{height:160px;border-radius:12px;margin-top:12px;background-size:cover;background-position:center;border:1px solid #ffffff25}
-    .buttons{display:flex;gap:10px;margin-top:18px}button{border:0;border-radius:10px;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer}
-    #save{background:#b5dc9d;color:#152114}#reload{background:#ffffff18;color:white}.status{min-height:22px;color:#bde3a8;margin-top:14px;font-size:14px}
-    .muted{font-size:12px;color:#aebcaf;line-height:1.55}.tag{display:inline-block;padding:3px 8px;border-radius:99px;background:#ffffff14;color:#dce8d6;font-size:12px}
-    .page-nav{margin:0 0 16px}.page-nav a,.guide-actions button{color:#d9efce;background:#ffffff14;padding:8px 12px;border-radius:9px}
-    .guide-cover{padding:34px 20px;min-height:145px;border-radius:14px;background:#38594a center 44%/cover;color:#fff;text-shadow:0 2px 6px #000}
-    .guide-cover h2{font-size:25px;margin-bottom:6px}.guide-cover p{margin:0}
-    #guide-results{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
-    .guide-card{padding:14px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff08}
-    .guide-card h3{margin:8px 0}.guide-card p,.guide-card li{font-size:14px;line-height:1.55}.guide-card ol{padding-left:22px}
-    .guide-card summary,.guide-actions button{cursor:pointer}.guide-card a{color:#c3e9b3}
-    .guide-actions{margin-top:12px}.guide-actions img{display:block;width:100%;margin:12px 0;border-radius:10px}
-    [hidden]{display:none!important}
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f4e3">
+  <title>星布谷地助手 · 种星小站</title>
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<main>
-  <img id="brand" class="brand" alt="星布谷地" hidden>
-  <h1>星布谷地助手</h1>
-  <p class="lead">管理群聊范围、回复样式和场景背景。<span class="tag">扩展功能</span></p>
-  <nav class="buttons page-nav" aria-label="页面"><a href="#guide-library">攻略图文</a><a href="#settings">回复设置</a></nav>
-  <section id="guide-library" aria-labelledby="guide-title">
-    <div id="guide-cover" class="guide-cover"><h2 id="guide-title">种星小抄</h2><p>从选星系到出航，按主题找玩法。</p></div>
-    <label for="guide-search">查攻略</label>
-    <input id="guide-search" type="search" placeholder="试试：鱼线 变红、莫白、星锚" maxlength="80">
-    <p id="guide-status" class="muted" role="status">正在读取攻略…</p>
-    <div class="grid" id="guide-results"></div>
-  </section>
-  <div class="grid" id="settings" style="margin-top:18px">
-    <section>
-      <h2>群聊范围</h2>
-      <label for="groups">群聊白名单</label>
-      <div id="groups" class="group-list" aria-live="polite"><span class="muted">群号在插件配置的列表控件中逐项增删。</span></div>
-      <p class="muted">留空时所有群可用；填写后仅名单内的群聊可用，私聊不受限制。</p>
+  <header class="masthead" id="hero">
+    <img id="hero-art" alt="" hidden>
+    <div class="shell hero-copy">
+      <div class="wordmark"><img id="brand" alt="" width="32" height="32" hidden><span>种星小站</span></div>
+      <h1>星布谷地助手</h1>
+      <p>从查图鉴到找攻略，把种星日常收进一本手帐。</p>
+      <span class="hero-sticker" aria-hidden="true">✦ 种星手帐</span>
+    </div>
+  </header>
+  <nav class="navigation" aria-label="小站导航">
+    <div class="shell tabs" role="tablist" aria-label="小站页面">
+      <button id="tab-guides" type="button" role="tab" aria-selected="true" aria-controls="guide-library">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7v14M3 18V5a1 1 0 0 1 1-1h3a6 6 0 0 1 5 3 6 6 0 0 1 5-3h3a1 1 0 0 1 1 1v13h-4a6 6 0 0 0-5 3 6 6 0 0 0-5-3Z"/></svg><span>手帐</span>
+      </button>
+      <button id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="settings" tabindex="-1">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.4-3.7A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 12h.01M12.5 12h.01M16.5 12h.01"/></svg><span>聊天设置</span>
+      </button>
+      <button id="tab-backgrounds" type="button" role="tab" aria-selected="false" aria-controls="background-section" tabindex="-1">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>回复背景</span>
+      </button>
+    </div>
+  </nav>
+  <main class="shell">
+    <section id="guide-library" role="tabpanel" aria-labelledby="tab-guides" tabindex="0">
+      <div class="section-heading"><h2>种星手帐</h2><span id="guide-count" class="section-meta"></span></div>
+      <div class="library-switch" role="group" aria-label="手帐内容">
+        <button id="library-notes" type="button" aria-pressed="true" aria-controls="guide-content">种星小抄</button>
+        <button id="library-codex" type="button" aria-pressed="false" aria-controls="codex-section">图鉴速查</button>
+        <button id="library-sources" type="button" aria-pressed="false" aria-controls="guide-content">社区来源</button>
+      </div>
+      <div id="guide-content">
+        <p class="section-meta library-note" id="library-note">按主题找玩法、开荒手记和限时公告。</p>
+        <div class="searchbox">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+          <input id="guide-search" type="search" aria-label="搜索攻略" placeholder="搜索鱼线变红、莫白、星锚…" maxlength="80" autocomplete="off">
+          <button class="icon-button" id="guide-clear" type="button" aria-label="清除搜索" title="清除搜索" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>
+          </button>
+        </div>
+        <div class="category-tabs" id="guide-categories" role="group" aria-label="攻略分类"></div>
+        <p id="guide-status" class="section-meta guide-status" role="status">正在读取攻略…</p>
+        <div class="guide-grid" id="guide-results"></div>
+        <p class="empty-state" id="guide-empty" hidden>没有找到相近的攻略。试试缩短关键词，或切换分类。</p>
+      </div>
+      <section id="codex-section" aria-labelledby="library-codex" hidden>
+        <p class="section-meta library-note" id="codex-note">随包社区资料可能包含测试记录，以游戏当前版本为准。</p>
+        <div class="searchbox">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+          <input id="codex-search" type="search" aria-label="搜索图鉴" aria-describedby="codex-note" placeholder="搜名称、食材、出没地，例如：河流 全天" maxlength="80" autocomplete="off">
+          <button class="icon-button" id="codex-clear" type="button" aria-label="清除图鉴搜索" title="清除搜索" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>
+          </button>
+        </div>
+        <div id="codex-categories" class="codex-categories" role="group" aria-label="图鉴分类" hidden></div>
+        <p id="codex-status" class="section-meta guide-status" role="status" tabindex="-1"></p>
+        <div id="codex-results" class="guide-grid"></div>
+        <p id="codex-empty" class="empty-state" hidden>没有找到相近的条目。试试缩短关键词，或切换到「全部」。</p>
+        <button id="codex-retry" class="button-secondary" type="button" hidden>重新读取图鉴</button>
+        <nav id="codex-pages" class="codex-pages" aria-label="图鉴分页" hidden>
+          <button id="codex-prev" class="button-secondary" type="button">上一页</button>
+          <span id="codex-page" class="section-meta"></span>
+          <button id="codex-next" class="button-secondary" type="button">下一页</button>
+        </nav>
+      </section>
     </section>
-    <section>
-      <h2>回复方式</h2>
-      <label for="mode">查询结果</label>
-      <select id="mode"><option value="text">文字（兼容性最好）</option><option value="image">图片（使用场景背景）</option><option value="markdown">Markdown（QQ 官方机器人等支持的平台）</option></select>
-      <p class="muted">Markdown 仅在支持的平台启用；图片渲染失败会自动回退为文字。背景图也可按场景自定义。</p>
+
+    <section id="settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+      <div class="section-heading"><h2>聊天设置</h2></div>
+      <div class="settings-layout">
+        <fieldset id="reply-form" class="settings-group" disabled>
+          <legend>全局默认</legend>
+          <div class="mode-list">
+            <label class="mode-option"><input type="radio" name="reply-mode" value="text" checked><span><strong>文字</strong><small>文字为主，有对应图片时随结果展示</small></span></label>
+            <label class="mode-option"><input type="radio" name="reply-mode" value="image"><span><strong>图片</strong><small>带主题背景的 PNG 图卡</small></span></label>
+            <label class="mode-option"><input type="radio" name="reply-mode" value="markdown"><span><strong>Markdown</strong><small>QQ 官方支持时显示内嵌图片和按钮</small></span></label>
+          </div>
+        </fieldset>
+        <div class="settings-group scope">
+          <h3>群聊范围</h3>
+          <p id="groups" class="group-state" role="status">正在读取群聊范围…</p>
+          <p class="section-meta">群聊名单请在插件配置中管理。</p>
+          <h3>市集查询</h3>
+          <p>仅限管理员私聊。</p>
+          <p class="section-meta">登录 Cookie 只能在「插件管理 → 星布谷地助手 → 插件配置」中填写或修改。</p>
+        </div>
+      </div>
+      <fieldset id="ai-form" class="settings-group overrides" disabled>
+        <legend>AI 搜问</legend>
+        <label class="override-row" for="ai-model"><span>聊天模型</span><select id="ai-model"></select></label>
+        <p class="section-meta">用 <code>/pp 问题</code> 搜问，可跟随当前会话，也可固定聊天模型。仅 AI 搜问使用此设置，不改变其他对话。</p>
+      </fieldset>
+      <fieldset id="reply-overrides" class="settings-group overrides" disabled>
+        <legend>分别设置回复方式</legend>
+        <p class="section-meta">单条指令优先于所在分类，未单独设置时使用全局默认。查询命中本地图片或图标时会随结果展示。</p>
+        <div id="reply-groups"></div>
+      </fieldset>
+      <fieldset id="live-form" class="live-settings" disabled>
+        <legend>在线资料</legend>
+        <div class="live-controls">
+          <div class="live-modes" role="group" aria-label="刷新方式">
+            <label><input type="radio" name="live-mode" value="auto" checked><span>自动刷新</span></label>
+            <label><input type="radio" name="live-mode" value="manual"><span>手动刷新</span></label>
+          </div>
+          <label class="live-interval" for="live-minutes">间隔 <input id="live-minutes" type="number" value="60" min="1" max="10080" step="1" required inputmode="numeric"> 分钟</label>
+          <button id="live-refresh" class="button-secondary live-refresh" type="button" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5.8 8a7 7 0 0 1 11.6-2L20 9M4 15l2.6 3A7 7 0 0 0 18.2 16"/></svg>
+            立即刷新
+          </button>
+        </div>
+        <p id="live-state" class="section-meta" role="status">正在读取刷新状态…</p>
+        <details id="live-details" hidden>
+          <summary>各来源状态</summary>
+          <ul id="live-sources"></ul>
+        </details>
+      </fieldset>
     </section>
+
+    <section id="background-section" role="tabpanel" aria-labelledby="tab-backgrounds" tabindex="0" hidden>
+      <div class="section-heading"><h2>回复背景</h2></div>
+      <div class="scene-toolbar">
+        <label for="scene-select">使用场景</label>
+        <select id="scene-select" disabled></select>
+      </div>
+      <div id="backgrounds"></div>
+    </section>
+  </main>
+  <div class="savebar">
+    <div class="shell savebar-inner">
+      <span class="save-hint" id="status" role="status">正在读取设置…</span>
+      <div class="save-actions">
+        <button class="icon-button" id="reload" type="button" title="重新读取设置" aria-label="重新读取设置" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5.8 8a7 7 0 0 1 11.6-2L20 9M4 15l2.6 3A7 7 0 0 0 18.2 16"/></svg>
+        </button>
+        <button class="btn-primary" id="save" type="button" disabled>保存设置</button>
+      </div>
+    </div>
   </div>
-  <section style="margin-top:18px">
-    <h2>场景背景</h2>
-    <div class="grid" id="backgrounds"></div>
-    <p class="muted">选择内置背景，或填写插件目录内的图片相对路径；留空时使用纯色底图。</p>
-  </section>
-  <div class="buttons"><button id="save" type="button" disabled>保存设置</button><button id="reload" type="button">重新读取</button></div>
-  <div class="status" id="status" role="status" aria-live="polite"></div>
-</main>
-<script type="module" src="./app.js"></script>
+  <dialog id="reload-dialog" aria-labelledby="reload-title">
+    <form method="dialog">
+      <h2 id="reload-title">舍弃未保存的更改？</h2>
+      <div class="dialog-actions">
+        <button value="cancel" autofocus>继续编辑</button><button value="reload" class="btn-primary">重新读取</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

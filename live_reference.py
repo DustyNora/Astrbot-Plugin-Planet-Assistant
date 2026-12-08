@@ -1,0 +1,397 @@
+"""Read and refresh bounded snapshots of fixed, public Petit Planet sources."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from html.parser import HTMLParser
+from typing import Any
+
+from astrbot.api import logger
+
+try:
+    import aiohttp
+except ImportError:  # Keep the bundled data usable without network dependencies.
+    aiohttp = None
+
+MAX_PAGE_BYTES = 1_500_000
+TIMEOUT_SECONDS = 12
+MIN_REFRESH_MINUTES = 1
+MAX_REFRESH_MINUTES = 10080
+DEFAULT_REFRESH_MINUTES = 60
+REFRESH_MODE_KEY = "live_reference_mode"
+REFRESH_MINUTES_KEY = "live_reference_refresh_minutes"
+NEWS_URL = "https://planet.hoyoverse.com/zh-cn/news"
+NEWS_FEED = (
+    "https://sg-public-api-static.hoyoverse.com/content_v2_user/app/907f8382b1f64f32/"
+    "getContentList?isPreview=0&iChanId={}&iPage=1&iPageSize=8&sLangKey=zh-cn"
+)
+
+
+@dataclass(frozen=True)
+class Source:
+    name: str
+    url: str
+    kind: str
+    official: bool = False
+    link_url: str = ""
+
+
+# The news page loads its public lists client-side. Read the same anonymous lists.
+# Do not add account, telemetry, authentication, or market endpoints here.
+SOURCES = (
+    Source("星布谷地官网首页", "https://planet.hoyoverse.com/zh-cn/", "html", True),
+    Source("星布谷地官方公告", NEWS_FEED.format(1280), "news", True, NEWS_URL),
+    Source("星布谷地官方活动", NEWS_FEED.format(1278), "news", True, NEWS_URL),
+    Source(
+        "Petit Planet GitHub 资源索引",
+        "https://raw.githubusercontent.com/petitplanet-life/petitplanet-resources/main/README.md",
+        "markdown",
+        link_url="https://github.com/petitplanet-life/petitplanet-resources",
+    ),
+    Source("PetitPlanet.life 社区目录", "https://petitplanet.life/", "html"),
+    Source("Game8 攻略目录", "https://game8.co/games/Petit-Planet", "html"),
+)
+
+
+def refresh_minutes(value: Any) -> int | None:
+    if isinstance(value, str) and re.fullmatch(r"[0-9]{1,5}", value.strip()):
+        value = int(value)
+    if type(value) is int and MIN_REFRESH_MINUTES <= value <= MAX_REFRESH_MINUTES:
+        return value
+    return None
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _clean(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join("".join(c for c in value if c.isprintable() or c.isspace()).split())
+
+
+class _TitleParser(HTMLParser):
+    """Read headings, omitting scripts, navigation, and article bodies."""
+
+    def __init__(self):
+        super().__init__()
+        self.ignored: list[str] = []
+        self.tag = ""
+        self.parts: list[str] = []
+        self.titles: list[str] = []
+        self.depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        if self.ignored:
+            if tag in {
+                "script",
+                "style",
+                "noscript",
+                "svg",
+                "iframe",
+                "nav",
+                "footer",
+                "template",
+            }:
+                self.ignored.append(tag)
+            return
+        if tag in {
+            "script",
+            "style",
+            "noscript",
+            "svg",
+            "iframe",
+            "nav",
+            "footer",
+            "template",
+        }:
+            self.ignored.append(tag)
+        elif tag in {"title", "h1", "h2", "h3"}:
+            if self.tag:
+                self.depth += 1
+            else:
+                self.tag = tag
+                self.parts = []
+
+    def handle_endtag(self, tag):
+        if self.ignored:
+            if tag == self.ignored[-1]:
+                self.ignored.pop()
+        elif tag in {"title", "h1", "h2", "h3"}:
+            if self.depth:
+                self.depth -= 1
+            elif self.tag == tag:
+                self.tag = ""
+                if title := _clean("".join(self.parts)):
+                    self.titles.append(title[:140])
+
+    def handle_data(self, data):
+        if not self.ignored and self.tag:
+            self.parts.append(data)
+
+
+def _record(
+    source: Source,
+    title: str,
+    checked: str,
+    *,
+    url: str = "",
+    topics: tuple[str, ...] = (),
+    date: str = "",
+) -> dict[str, Any]:
+    return {
+        "name": title,
+        "aliases": [source.name, "在线资料", "实时资料"],
+        "category": "官网在线资料" if source.official else "社区在线索引",
+        "topics": topics,
+        "date": date,
+        "source": {"site": source.name, "url": url or source.link_url or source.url},
+        "official": source.official,
+        "online": True,
+        "checkedAt": checked,
+    }
+
+
+def parse_live_page(source: Source, body: str) -> list[dict[str, Any]]:
+    if source not in SOURCES:
+        raise ValueError("未知来源")
+    checked = _now()
+    if source.kind == "news":
+        payload = json.loads(body)
+        if not isinstance(payload, dict) or payload.get("retcode") != 0:
+            raise ValueError("公告接口未返回成功")
+        data = payload.get("data")
+        entries = data.get("list") if isinstance(data, dict) else None
+        if not isinstance(entries, list):
+            raise ValueError("公告列表格式已变化")
+        rows = []
+        for entry in entries[:8]:
+            if not isinstance(entry, dict):
+                continue
+            title = _clean(entry.get("sTitle"))[:140]
+            detail = str(entry.get("iInfoId"))
+            if title and re.fullmatch(r"[0-9]{1,12}", detail):
+                date = _clean(entry.get("dtStartTime"))[:10]
+                rows.append(
+                    _record(
+                        source,
+                        title,
+                        checked,
+                        url=f"{NEWS_URL}/detail/{detail}",
+                        date=date,
+                    )
+                )
+        if entries and not rows:
+            raise ValueError("公告列表没有可识别的标题")
+        return rows
+    if source.kind == "html":
+        parser = _TitleParser()
+        parser.feed(body)
+        parser.close()
+        titles = parser.titles
+    else:
+        titles = []
+        for line in body.splitlines():
+            if line.startswith("#") or re.match(r"^\s*[-*]\s+\[", line):
+                line = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line)
+                line = re.split(r"\s+[-–—:]\s+", line.lstrip("#-* "), maxsplit=1)[0]
+                if title := _clean(line):
+                    titles.append(title[:95])
+    titles = list(dict.fromkeys(titles))
+    if not titles or re.search(
+        r"access denied|cloudflare|just a moment|forbidden|not found",
+        titles[0],
+        re.IGNORECASE,
+    ):
+        raise ValueError("页面没有可读取的标题")
+    return [
+        _record(
+            source,
+            titles[0] if source.official else source.name,
+            checked,
+            topics=titles[:24],
+        )
+    ]
+
+
+class LiveReferenceClient:
+    def __init__(self):
+        self._session = None
+
+    def _get_session(self):
+        if aiohttp is None:
+            raise RuntimeError("当前环境缺少 aiohttp")
+        if self._session is None or self._session.closed:
+            self._session = aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=TIMEOUT_SECONDS),
+                headers={
+                    "User-Agent": "PlanetAssistant-AstrBot",
+                    "Accept": "application/json,text/html,text/plain",
+                },
+                cookie_jar=aiohttp.DummyCookieJar(),
+                trust_env=False,
+            )
+        return self._session
+
+    async def _fetch_one(self, source: Source) -> list[dict[str, Any]]:
+        if source not in SOURCES:
+            raise ValueError("未知来源")
+        session = self._get_session()
+        try:
+            async with session.get(source.url, allow_redirects=False) as response:
+                if not 200 <= response.status < 300:
+                    raise ValueError(f"HTTP {response.status}")
+                if (
+                    response.content_length is not None
+                    and response.content_length > MAX_PAGE_BYTES
+                ):
+                    raise ValueError("响应超过大小限制")
+                mime = response.content_type
+                expected = {
+                    "news": {"application/json"},
+                    "html": {"text/html", "application/xhtml+xml"},
+                    "markdown": {"text/plain", "text/markdown"},
+                }
+                if mime not in expected[source.kind]:
+                    raise ValueError("响应类型不符")
+                raw = bytearray()
+                async for chunk in response.content.iter_chunked(32 * 1024):
+                    if len(raw) + len(chunk) > MAX_PAGE_BYTES:
+                        raise ValueError("响应超过大小限制")
+                    raw.extend(chunk)
+                return parse_live_page(
+                    source, raw.decode(response.charset or "utf-8", errors="replace")
+                )
+        except TimeoutError as exc:
+            raise ValueError("请求超时") from exc
+        except aiohttp.ClientError as exc:
+            raise ValueError("网络连接失败") from exc
+        except (LookupError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
+            raise ValueError("无法解析来源响应") from exc
+
+    async def fetch(self):
+        results = await asyncio.gather(
+            *(self._fetch_one(source) for source in SOURCES), return_exceptions=True
+        )
+        return dict(zip(SOURCES, results, strict=True))
+
+    async def close(self) -> None:
+        if self._session is not None and not self._session.closed:
+            await self._session.close()
+        self._session = None
+
+
+class LiveReferenceRefresh:
+    def __init__(self, mode: str, minutes: int):
+        self.client = LiveReferenceClient()
+        self.mode = mode
+        self.minutes = minutes
+        self._snapshots: dict[Source, list[dict[str, Any]]] = {}
+        self._success: dict[Source, str] = {}
+        self._errors: dict[Source, str] = {}
+        self._attempted_at = self._checked_at = ""
+        self._scheduler: asyncio.Task | None = None
+        self._task: asyncio.Task | None = None
+        self._started = self._closed = False
+
+    def start(self) -> None:
+        if not self._started and not self._closed:
+            self._started = True
+            if self.mode == "auto":
+                self._schedule(immediate=True)
+
+    def configure(self, mode: str, minutes: int) -> None:
+        if (mode, minutes) == (self.mode, self.minutes):
+            return
+        was_auto = self.mode == "auto"
+        self.mode, self.minutes = mode, minutes
+        if self._scheduler is not None:
+            self._scheduler.cancel()
+            self._scheduler = None
+        if self._started and not self._closed and mode == "auto":
+            self._schedule(immediate=not was_auto)
+
+    def _schedule(self, *, immediate: bool) -> None:
+        async def loop():
+            if immediate:
+                await self.refresh()
+            while True:
+                await asyncio.sleep(self.minutes * 60)
+                await self.refresh()
+
+        self._scheduler = asyncio.create_task(loop())
+
+    async def refresh(self) -> None:
+        if self._closed:
+            return
+        # The caller can disconnect or the schedule can change without aborting a shared fetch.
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._update())
+        await asyncio.shield(self._task)
+
+    async def _update(self) -> None:
+        self._attempted_at = _now()
+        try:
+            results = await self.client.fetch()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Planet Assistant online reference update failed: %s", exc)
+            results = {}
+        completed = _now()
+        for source in SOURCES:
+            result = results.get(source)
+            if isinstance(result, list):
+                self._snapshots[source] = result
+                self._success[source] = completed
+                self._checked_at = completed
+                self._errors.pop(source, None)
+            else:
+                self._errors[source] = (
+                    str(result)
+                    if isinstance(result, (ValueError, RuntimeError))
+                    else "来源暂不可用"
+                )
+
+    def status(self) -> dict[str, Any]:
+        return {
+            "refreshing": self._task is not None and not self._task.done(),
+            "attempted_at": self._attempted_at,
+            "checked_at": self._checked_at,
+            "sources": [
+                {
+                    "name": source.name,
+                    "checked_at": self._success.get(source, ""),
+                    "error": self._errors.get(source, ""),
+                }
+                for source in SOURCES
+            ],
+        }
+
+    def records(self) -> list[dict[str, Any]]:
+        ranked = sorted(SOURCES, key=lambda source: not source.official)
+        return [
+            {**row, "stale": source in self._errors}
+            for source in ranked
+            for row in self._snapshots.get(source, [])
+        ]
+
+    @property
+    def closed(self) -> bool:
+        return self._closed
+
+    @property
+    def refreshing(self) -> bool:
+        return self._task is not None and not self._task.done()
+
+    async def close(self) -> None:
+        self._closed = True
+        tasks = [task for task in (self._scheduler, self._task) if task is not None]
+        self._scheduler = self._task = None
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await self.client.close()

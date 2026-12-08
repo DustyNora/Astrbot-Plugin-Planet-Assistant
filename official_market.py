@@ -8,7 +8,6 @@ from typing import Any
 from .api_client import JsonHttpClient, PlanetApiError, PlanetHttpError
 from .presentation import join_reply
 
-COOKIE_ENV = "PLANET_MARKET_COOKIE"
 ORIGIN = "https://act.mihoyo.com"
 EVENT_URL = f"{ORIGIN}/planet/event/e20261204market-r3pqf8/index.html"
 API_BASE = "https://api-takumi.mihoyo.com/event/hyg_wet_market"
