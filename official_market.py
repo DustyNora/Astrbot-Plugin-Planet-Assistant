@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -23,6 +25,38 @@ class MarketCookieInvalid(PlanetApiError):
     """The configured value is not a usable Cookie header value."""
 
 
+def _cookie_header(cookie: str) -> str:
+    cookie = cookie.strip(" ")
+    if not cookie:
+        raise MarketLoginRequired()
+    if len(cookie) > 8192:
+        raise MarketCookieInvalid()
+    if cookie.lstrip().startswith("{"):
+        try:
+            fields = json.loads(cookie)
+        except (ValueError, RecursionError):
+            raise MarketCookieInvalid() from None
+        if (
+            not isinstance(fields, dict)
+            or not fields
+            or any(
+                not re.fullmatch(r"[A-Za-z0-9_.-]+", key)
+                or not isinstance(value, str)
+                or ";" in value
+                for key, value in fields.items()
+            )
+        ):
+            raise MarketCookieInvalid()
+        cookie = "; ".join(f"{key}={value}" for key, value in fields.items())
+    if len(cookie) > 8192 or any(not 32 <= ord(char) <= 126 for char in cookie):
+        raise MarketCookieInvalid()
+    for field in cookie.removesuffix(";").split(";"):
+        key, sep, _ = field.strip().partition("=")
+        if not sep or not re.fullmatch(r"[A-Za-z0-9_.-]+", key):
+            raise MarketCookieInvalid()
+    return cookie
+
+
 class OfficialMarketClient(JsonHttpClient):
     """Send the account session only to the event's fixed, read-only endpoints."""
 
@@ -35,16 +69,7 @@ class OfficialMarketClient(JsonHttpClient):
         )
 
     async def _market_json(self, path: str, cookie: str, **params: Any) -> dict:
-        cookie = cookie.strip(" ")
-        if not cookie:
-            raise MarketLoginRequired()
-        if (
-            len(cookie) > 8192
-            or any(not 32 <= ord(char) <= 126 for char in cookie)
-            or cookie.lower().startswith("cookie:")
-            or "=" not in cookie
-        ):
-            raise MarketCookieInvalid()
+        cookie = _cookie_header(cookie)
         try:
             payload = await self._get_json(
                 f"{API_BASE}/{path}",
@@ -57,7 +82,7 @@ class OfficialMarketClient(JsonHttpClient):
             raise
         if not isinstance(payload, dict):
             raise PlanetApiError("Unexpected market response")
-        if payload.get("retcode") == -100:
+        if payload.get("retcode") in (-100, 10001):
             raise MarketLoginRequired()
         if payload.get("retcode") != 0:
             raise PlanetApiError("Market request rejected")
@@ -69,6 +94,8 @@ class OfficialMarketClient(JsonHttpClient):
 
 def _rows(data: dict, key: str) -> list[dict]:
     rows = data.get(key)
+    if rows is None and key in data:
+        return []
     if not isinstance(rows, list):
         raise PlanetApiError(f"Missing market list: {key}")
     return [row for row in rows if isinstance(row, dict)]
@@ -84,6 +111,8 @@ def _matching_name(row: dict, needle: str) -> str:
 
 def _price(row: dict) -> int | None:
     price = row.get("price")
+    if isinstance(price, str) and re.fullmatch(r"[0-9]{1,10}", price):
+        price = int(price)
     return price if type(price) is int and 0 < price <= 10**9 else None
 
 
@@ -107,7 +136,10 @@ def render_own_prices(data: dict, query: str = "") -> str:
     lines = ["今日菜市", ""]
     if data.get("crop_price_from_market_pool") is True:
         lines.append("市集汇总价，不一定是你的角色报价。")
-    elif data.get("crop_need_game_login_hint") is True:
+    elif (
+        data.get("crop_price_from_muip") is True
+        or data.get("crop_need_game_login_hint") is True
+    ):
         lines.append("进游戏后再查，可更新角色菜价。")
     entries = [
         f"{name}：收购价 {price}"
@@ -126,17 +158,22 @@ def render_shop(data: dict, query: str = "") -> str:
     lines = ["格连商店"]
     for key, title, countdown in (
         ("seeds", "种子", "seed_countdown"),
-        ("goods", "商品", "goods_countdown"),
+        ("goods", "商品", "seed_countdown"),
     ):
-        names = list(
-            dict.fromkeys(
-                name for row in _rows(data, key) if (name := _matching_name(row, query))
-            )
-        )
-        lines.extend(["", title, *(names[:MAX_ITEMS] or ["暂无记录"])])
+        names: dict[str, int | None] = {}
+        for row in _rows(data, key):
+            if (name := _matching_name(row, query)) and names.get(name) is None:
+                names[name] = _price(row)
+        entries = [
+            f"{name} · {price} 碎钱" if price is not None else name
+            for name, price in names.items()
+        ]
+        lines.extend(["", title, *(entries[:MAX_ITEMS] or ["暂无记录"])])
         if len(names) > MAX_ITEMS:
             lines.append("可输入商品名筛选。")
-        if refresh := _refresh_time(data.get(countdown)):
+        if refresh := _refresh_time(
+            data.get(f"{key}_countdown") or data.get(countdown)
+        ):
             lines.append(f"本轮结束：{refresh}")
     return join_reply(["\n".join(lines)])
 
@@ -145,7 +182,9 @@ def render_crop_board(data: dict, query: str = "") -> str:
     best: dict[str, int] = {}
     for row in _rows(data, "entries"):
         item = row.get("item")
-        if row.get("stale_period") is not False or not isinstance(item, dict):
+        if row.get("stale_period", True) not in (False, 0, "0") or not isinstance(
+            item, dict
+        ):
             continue
         name, price = _matching_name(item, query), _price(item)
         if name and price is not None:

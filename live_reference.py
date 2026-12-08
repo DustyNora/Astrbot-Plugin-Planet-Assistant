@@ -42,6 +42,7 @@ class Source:
 
 # The news page loads its public lists client-side. Read the same anonymous lists.
 # Do not add account, telemetry, authentication, or market endpoints here.
+GAME8 = Source("Game8 攻略目录", "https://game8.co/games/Petit-Planet", "html")
 SOURCES = (
     Source("星布谷地官网首页", "https://planet.hoyoverse.com/zh-cn/", "html", True),
     Source("星布谷地官方公告", NEWS_FEED.format(1280), "news", True, NEWS_URL),
@@ -53,7 +54,7 @@ SOURCES = (
         link_url="https://github.com/petitplanet-life/petitplanet-resources",
     ),
     Source("PetitPlanet.life 社区目录", "https://petitplanet.life/", "html"),
-    Source("Game8 攻略目录", "https://game8.co/games/Petit-Planet", "html"),
+    GAME8,
 )
 
 
@@ -257,16 +258,22 @@ class LiveReferenceClient:
                     "html": {"text/html", "application/xhtml+xml"},
                     "markdown": {"text/plain", "text/markdown"},
                 }
-                if mime not in expected[source.kind]:
+                mislabeled_game8 = source == GAME8 and mime == "application/json"
+                if mime not in expected[source.kind] and not mislabeled_game8:
                     raise ValueError("响应类型不符")
                 raw = bytearray()
                 async for chunk in response.content.iter_chunked(32 * 1024):
                     if len(raw) + len(chunk) > MAX_PAGE_BYTES:
                         raise ValueError("响应超过大小限制")
                     raw.extend(chunk)
-                return parse_live_page(
-                    source, raw.decode(response.charset or "utf-8", errors="replace")
-                )
+                body = raw.decode(response.charset or "utf-8", errors="replace")
+                if mislabeled_game8 and not re.match(
+                    r"^\s*(?:<!doctype\s+html\b|<html[\s>])",
+                    body.lstrip("\ufeff"),
+                    re.IGNORECASE,
+                ):
+                    raise ValueError("Game8 未返回 HTML 页面")
+                return parse_live_page(source, body)
         except TimeoutError as exc:
             raise ValueError("请求超时") from exc
         except aiohttp.ClientError as exc:

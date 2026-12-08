@@ -136,7 +136,7 @@ def image_document(
 ) -> str:
     """Build a large, high-contrast HTML document for AstrBot's image renderer."""
     gallery = []
-    for name, path in pictures:
+    for name, path in pictures[:8]:
         if url := image_data_url(path, max_bytes=1024 * 1024):
             style = "illustration" if path.parent.name == "guide-cards" else "item-icon"
             gallery.append(

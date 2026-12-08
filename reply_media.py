@@ -20,6 +20,7 @@ from .rendering import BACKGROUND_MIME_TYPES
 QQ_PLATFORMS = {"qq_official", "qq_official_webhook"}
 QUERY_BUTTON_ID = "planet_assistant.query"
 MAX_QQ_ATTACHMENTS = 3
+MAX_REPLY_IMAGES = 8
 HASHED_ICON_URL = re.compile(r"/sha256/([a-f0-9]{64})\.png$")
 LOCAL_ICON = re.compile(r"[a-f0-9]{64}\.webp")
 QQ_IMAGE_URL = re.compile(r"qqbot-media://image/v1/[A-Za-z0-9_%~.\-]+={0,2}")

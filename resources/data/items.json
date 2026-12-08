@@ -1,5 +1,11 @@
 [
   {
+    "name": "龙血树木",
+    "aliases": ["龙血木", "血龙木"],
+    "note": "游戏图鉴名为「龙血树木」。「龙血木」和「血龙木」作为搜索提示，正式名称以游戏内为准。BWIKI 杂物页记录龙血树伐木可获得。",
+    "reference": "https://wiki.biligame.com/xbgd/杂物"
+  },
+  {
     "id": "item-mat-001",
     "name": "树胶",
     "aliases": ["胶", "树脂胶", "粘胶"],

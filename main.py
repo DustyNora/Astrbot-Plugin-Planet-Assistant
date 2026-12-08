@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import random
 import re
 import unicodedata
 from collections.abc import Iterator, Sequence
@@ -42,6 +43,7 @@ from .official_market import (
     render_own_prices,
     render_shop,
 )
+from .online_search import OnlineGameSearch
 from .presentation import join_reply, record_lines
 from .rendering import (
     BACKGROUND_MIME_TYPES,
@@ -56,6 +58,7 @@ from .rendering import (
 )
 from .reply_media import (
     MAX_QQ_ATTACHMENTS,
+    MAX_REPLY_IMAGES,
     QQ_PLATFORMS,
     QUERY_BUTTON_ID,
     QQMarkdownImages,
@@ -82,7 +85,9 @@ PREFIX_RE = re.compile(
 )
 AI_PREFIX_RE = re.compile(r"(?i)^/(?:pp|sou|智搜)(?=[\s\u3400-\u9fff]|$)")
 DISPATCHED_KEY = "astrbot_plugin_planet_assistant.dispatched"
-OFFICIAL_MARKET_ACTIONS = {"官方菜价", "官方商店", "菜市看板"}
+OFFICIAL_MARKET_ACTIONS = {"官方菜价", "官方商店", "菜市看板", "好星友市集", "市集"}
+LIST_PAGE_SIZE = 35
+LIST_PAGE = re.compile(r"^(.+?)\s*第\s*([0-9]{1,6})\s*页$")
 ONLINE_ACTIONS = {
     "菜价": query_prices,
     "今日菜价": query_prices,
@@ -345,6 +350,9 @@ class PlanetAssistantPlugin(Star):
         selected = (config or {}).get(MODEL_KEY, "")
         self._ai_model = selected.strip() if isinstance(selected, str) else ""
         self._ai_slots = asyncio.Semaphore(2)
+        self._online_search = OnlineGameSearch()
+        self._market_slots = asyncio.Semaphore(2)
+        self._shop_names: set[str] | None = None
         self._market = OfficialMarketClient()
         self._market_enabled = (
             config is not None and config.get("official_market_enabled") is True
@@ -676,12 +684,53 @@ class PlanetAssistantPlugin(Star):
         )
 
     def _record_images(self, row: dict[str, Any]) -> tuple[Path, ...]:
-        if row.get("online"):
+        if row.get("online") and not row.get("localIconMatch"):
             return ()
         key = row.get("card")
         card = self._guide_card_path(key) if isinstance(key, str) else None
         icon = self._record_icon(row)
         return tuple(path for path in (icon, card) if path and path.is_file())
+
+    def _related_record_images(
+        self, row: dict[str, Any], *, limit: int = MAX_REPLY_IMAGES
+    ) -> tuple[tuple[str, Path], ...]:
+        """Collect local icons for the displayed record and its named references."""
+        found: dict[Path, str] = {}
+
+        def add(name: str, value: dict[str, Any] | None = None) -> None:
+            if not name or len(found) >= limit:
+                return
+            source = {"name": name, **(value or {})}
+            if (path := self._record_icon(source)) and path.is_file():
+                found.setdefault(path, name)
+
+        add(_record_name(row), row)
+        for field in ("ingredients", "slots", "likes", "giftLikes", "giftDislikes"):
+            values = row.get(field)
+            if not isinstance(values, list):
+                continue
+            for value in values:
+                if not isinstance(value, dict):
+                    continue
+                names = value.get("names") or value.get("anyOf")
+                if isinstance(names, list):
+                    for name in names:
+                        if isinstance(name, str):
+                            add(name, value)
+                else:
+                    add(_record_name(value), value)
+                examples = value.get("examples")
+                if isinstance(examples, dict):
+                    for example_names in examples.values():
+                        if isinstance(example_names, list):
+                            for name in example_names:
+                                if isinstance(name, str):
+                                    add(name)
+                if len(found) >= limit:
+                    break
+            if len(found) >= limit:
+                break
+        return tuple((name, path) for path, name in found.items())
 
     async def _reply(
         self,
@@ -694,15 +743,29 @@ class PlanetAssistantPlugin(Star):
         ai: bool = False,
     ):
         lines = set(text.splitlines())
+        market_items = ONLINE_ACTIONS.get(action) is query_shop
         names = []
-        pictures = {}
+        pictures: dict[Path, ReplyImage] = {}
+        picture_anchors: dict[Path, str] = {}
         for record in records:
             title = _record_name(record)[:80]
-            if not title or (not ai and title not in lines):
+            listed = market_items and any(
+                line.startswith((f"{title} ×", f"{title} ·")) for line in lines
+            )
+            if not title or not (ai or listed or title in lines):
                 continue
             names.append(title)
+            anchor = self._output_title(text, action) if ai or market_items else title
+            for image_title, path in self._related_record_images(record):
+                if path not in pictures and len(pictures) < MAX_REPLY_IMAGES:
+                    pictures[path] = ReplyImage(image_title, path)
+                    picture_anchors[path] = anchor
             for path in self._record_images(record):
-                pictures.setdefault(path, ReplyImage(title, path))
+                if path.parent.name == "guide-cards" and path not in pictures:
+                    if len(pictures) >= MAX_REPLY_IMAGES:
+                        break
+                    pictures[path] = ReplyImage(title, path)
+                    picture_anchors[path] = anchor
         images = tuple(pictures.values())
         mode = resolve_mode(
             action, self._reply_mode, self._reply_groups, self._reply_commands
@@ -761,14 +824,19 @@ class PlanetAssistantPlugin(Star):
                 title_line = self._output_title(text, action)
                 for picture in images:
                     if url := references.get(picture.path):
-                        anchor = title_line if ai else picture.title
+                        anchor = picture_anchors.get(
+                            picture.path,
+                            title_line if ai or market_items else picture.title,
+                        )
                         inline.setdefault(anchor, []).append(
                             (picture.title, url, picture.path.suffix == ".webp")
                         )
                 result.message(
                     markdown_text(
                         text,
-                        headings=(title_line,) if ai or not names else names,
+                        headings=(title_line,)
+                        if ai or market_items or not names
+                        else names,
                         images=inline,
                     )
                 ).use_markdown(True)
@@ -859,8 +927,10 @@ class PlanetAssistantPlugin(Star):
     async def _query_market(
         self, event: AstrMessageEvent, action: str, query: str
     ) -> str:
-        if not (event.is_admin() and event.is_private_chat()):
-            return "请用管理员账号私聊查询。"
+        if not event.is_admin():
+            return (
+                "官方市集由管理员查询。玩家投稿可用 /Planet 格连商店 或 /Planet 菜价。"
+            )
         if not self._market_enabled:
             return "官方市集未启用，可在插件设置里打开。"
         if len(query) > 40:
@@ -870,19 +940,30 @@ class PlanetAssistantPlugin(Star):
         )
         if not cookie.strip():
             return "市集助手暂未在插件设置中配置登录凭据。"
+        if self._market_slots.locked():
+            return "市集正在查询，请稍后再试。"
         try:
-            if action == "菜市看板":
-                return render_crop_board(await self._market.crop_board(cookie), query)
-            data = await self._market.shop_home(cookie)
-            return (render_shop if action == "官方商店" else render_own_prices)(
-                data, query
-            )
+            async with self._market_slots:
+                if action in {"菜市看板", "好星友市集", "市集"}:
+                    return render_crop_board(
+                        await self._market.crop_board(cookie), query
+                    )
+                data = await self._market.shop_home(cookie)
+                return (render_shop if action == "官方商店" else render_own_prices)(
+                    data, query
+                )
         except MarketLoginRequired:
             return "市集登录已过期或无效，请重新登录并更新配置。"
         except MarketCookieInvalid:
             return "市集登录配置有误，请按插件说明检查。"
         except PlanetApiError:
-            return "市集助手暂时查不到，试试 /Planet 菜价。"
+            return "官方市集暂时查询失败。可用 /Planet 菜价 查看星光小站的玩家报价。"
+
+    def _market_catalog_names(self) -> set[str]:
+        if self._shop_names is None:
+            rows = _records(self._dataset("catalog.json", full=True), "items")
+            self._shop_names = {_record_name(row) for row in rows}
+        return self._shop_names
 
     def _dataset(self, filename: str, *, full: bool = False) -> Any:
         key = (filename, full)
@@ -890,10 +971,14 @@ class PlanetAssistantPlugin(Star):
             self._datasets[key] = _load_json(filename, full=full)
         return self._datasets[key]
 
-    def _help_text(self, event: AstrMessageEvent) -> str:
+    def _help_text(self, _event: AstrMessageEvent) -> str:
         lines = [
             "星布谷地 · 游戏资料助手",
             "输入 `/Planet 图鉴 树胶`，或发送 `/Planet` 查看帮助。",
+            "",
+            "【星布谷地市集助手】",
+            "`/Planet 官方菜价` 查角色菜价，`/Planet 官方商店` 查商店，`/Planet 好星友市集`（`菜市看板`）查玩家菜市报价。",
+            "启用并完成登录配置后，管理员可在群聊或私聊使用。",
             "",
             "【模糊查找】",
             "默认先显示名称或别名完整命中的条目，再查名称片段、常见近义词与谐音。",
@@ -911,17 +996,17 @@ class PlanetAssistantPlugin(Star):
             "`/Planet 站点资料 卷心菜` 可查社区测试期资料（未逐条核对正式版），冲突时以官网为准。",
             "`/Planet 食材 河鱼` 查烹饪用的淡水鱼；`/Planet 食材 蓝色水果` 查对应颜色的水果。",
             "`/Planet 鱼类` 浏览139种河鱼与海鱼，也可用 `/Planet 鱼类 红钻吸鳅` 查询品阶、钓点、季节、时段和天气。",
-            "`/Planet 图鉴 树胶`、`/Planet 菜谱 清炖草鱼汤`、`/Planet 友邻 云果`：查询图鉴、菜谱和友邻资料。",
+            "`/Planet 图鉴 树胶`、`/Planet 菜谱 清炖草鱼汤`、`/Planet 菜谱 随机`、`/Planet 友邻 云果`：查询菜谱和图鉴，也可随机抽一道菜。",
             "`/Planet 作物 番茄`、`/Planet 花卉 白冰凌花`、`/Planet 杂交 奶桃冰凌花`：查询作物与花卉。",
             "`/Planet 星屿 竹叶之屿`、`/Planet 星海 竹夜之屿`、`/Planet 生物 樱鳟`：查询探索图鉴。",
             "`/Planet 游戏资料 禾夏`、`/Planet 游戏资料 领取奖励`：查询开局选星系和领奖流程。",
             "`/Planet 攻略 开荒`、`/Planet 攻略 鱼线 变红` 可按标题、别名和正文找攻略。",
             "`/Planet 搜索 钓鱼` 同时查图鉴和攻略；命中本地图片时会随结果展示。",
             "`/Planet 资料来源 每日必做`、`/Planet 资料来源 云果`、`/Planet 资料来源 玉米`：搜索 TapTap 与星布谷地 BWIKI 社区资料。",
-            "`/Planet 列表 菜谱`、`/Planet 列表 生物` 或 `/Planet 列表 友邻` 查看分类清单。`/Planet 列表 鱼类` 看完整鱼名清单；用 `/Planet 鱼类 高地 湖泊 雨天` 组合查条件。资料可离线查询。",
+            "`/Planet 列表 菜谱`、`/Planet 列表 生物` 或 `/Planet 列表 友邻` 查看分类清单。`/Planet 菜谱 随机` 抽取一道菜；`/Planet 列表 鱼类 第2页` 翻页，用 `/Planet 鱼类 高地 湖泊 雨天` 组合查条件。资料可离线查询。",
             "",
             "【AI 搜问】",
-            "`/pp 草鱼能替代海鱼做菜吗？` 根据查到的资料回答，也可用 `/sou`、`/智搜` 或 `/Planet AI搜`。",
+            "`/pp 草鱼能替代海鱼做菜吗？` 结合随包资料和公开在线来源回答，也可用 `/sou`、`/智搜` 或 `/Planet AI搜`。",
             "",
             "【星光小站】",
             "`/Planet 格连商店 电脑` 按名称片段查看玩家在售投稿；`/Planet 格连商店 第2页 电脑` 翻页。",
@@ -929,12 +1014,6 @@ class PlanetAssistantPlugin(Star):
             "",
             "也可用 `/p`、`/星布`、`/星布谷地`、`/杏鲍菇`，前导 `/` 不能省略。",
         ]
-        if self._market_enabled and event.is_admin() and event.is_private_chat():
-            lines += [
-                "",
-                "【星布谷地市集助手】",
-                "仅管理员私聊可查：`/Planet 官方菜价`、`/Planet 官方商店`、`/Planet 菜市看板`。",
-            ]
         return "\n".join(lines)
 
     def _cooking_data(self) -> CookingData:
@@ -1248,18 +1327,39 @@ class PlanetAssistantPlugin(Star):
         return join_reply([block for block in blocks if block]) or "暂无详细资料。"
 
     @staticmethod
-    def _list_text(title: str, rows: list[dict[str, Any]], *, limit: int = 100) -> str:
-        names = list(
-            dict.fromkeys(name[:80] for row in rows if (name := _record_name(row)))
-        )
+    def _list_text(
+        title: str, rows: list[dict[str, Any]], *, page: int = 1, category: str = ""
+    ) -> str:
+        names = list(dict.fromkeys(name for row in rows if (name := _record_name(row))))
         if not names:
             return f"{title}暂无条目。"
-        shown = min(len(names), limit)
-        lines = ["、".join(names[i : i + 5]) for i in range(0, shown, 5)]
-        if len(names) > shown:
-            lines.append(f"只显示前 {shown} 项。")
-        suffix = "\n\n详情请看手帐或来源页。" if len(names) > 20 else ""
-        return join_reply([title + "\n" + "\n".join(lines) + suffix])
+        pages = (len(names) + LIST_PAGE_SIZE - 1) // LIST_PAGE_SIZE
+        if not 1 <= page <= pages:
+            return f"{title}共有 {pages} 页，请输入 1–{pages} 之间的页码。"
+        start = (page - 1) * LIST_PAGE_SIZE
+        shown = [
+            name[:31] + "…" if len(name) > 32 else name
+            for name in names[start : start + LIST_PAGE_SIZE]
+        ]
+        lines = [title, f"第 {page} / {pages} 页 · 共 {len(names)} 项", ""]
+        lines.extend("、".join(shown[i : i + 5]) for i in range(0, len(shown), 5))
+        if category and pages > 1:
+            links = []
+            if page > 1:
+                links.append(f"上一页  /Planet 列表 {category} 第{page - 1}页")
+            if page < pages:
+                links.append(f"下一页  /Planet 列表 {category} 第{page + 1}页")
+            lines.extend(["", *links])
+        return "\n".join(lines)
+
+    @staticmethod
+    def _online_evidence(row: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        source = row["source"]
+        detail = row.get("summary") or "、".join(row.get("topics", ())[:5])
+        status = "上次成功的快照" if row.get("stale") else "公开在线来源"
+        date = row.get("date") or row.get("checkedAt", "")[:10]
+        line = f"{status} · {source['site']} {date}\n{row['name']}\n{detail[:320]}\n原文：{source['url']}"
+        return line, row
 
     def _ai_evidence(
         self, question: str, terms: list[str]
@@ -1286,8 +1386,15 @@ class PlanetAssistantPlugin(Star):
             _, _, rows = dataset
             for row in rows:
                 name = _compact_search(_record_name(row))
-                if len(name) >= 2 and name in needle:
-                    candidates.append((0, -len(name), kind, row))
+                aliases = (
+                    _compact_search(alias)
+                    for alias in _as_text_list(row.get("aliases"))
+                )
+                exact_matches = [
+                    key for key in (name, *aliases) if len(key) >= 2 and key in needle
+                ]
+                if exact_matches:
+                    candidates.append((0, -max(map(len, exact_matches)), kind, row))
             for i, key in enumerate(keys):
                 if len(_compact_search(key)) < 2:
                     continue
@@ -1336,7 +1443,9 @@ class PlanetAssistantPlugin(Star):
             if isinstance(source, dict) and (url := source.get("url")):
                 lines.append(f"原文：{url}")
             if lines:
-                result.append(((f"{kind} · {name}\n" + "\n".join(lines))[:780], row))
+                result.append(
+                    ((f"随包资料 · {kind} · {name}\n" + "\n".join(lines))[:780], row)
+                )
             if len(result) >= MAX_EVIDENCE:
                 break
         return result
@@ -1364,6 +1473,9 @@ class PlanetAssistantPlugin(Star):
                     event, "试试 /Planet 列表 菜谱 或 /Planet 列表 星屿。", action
                 )
                 return
+            page = 1
+            if match := LIST_PAGE.fullmatch(query):
+                query, page = match[1], int(match[2])
             dataset = self._find_dataset(query)
             if dataset is None:
                 yield await self._reply_text_for_empty_mode(
@@ -1383,9 +1495,7 @@ class PlanetAssistantPlugin(Star):
                         row.get("name", ""),
                     ),
                 )
-            text = self._list_text(
-                title, rows, limit=139 if query.casefold() in {"鱼", "鱼类"} else 100
-            )
+            text = self._list_text(title, rows, page=page, category=query)
             if filename in {
                 "community-reference.json",
                 "taptap-reference.json",
@@ -1403,9 +1513,49 @@ class PlanetAssistantPlugin(Star):
 
             async def retrieve(question, terms):
                 async with self._codex_lock:
-                    evidence.extend(
-                        await asyncio.to_thread(self._ai_evidence, question, terms)
+                    local = await asyncio.to_thread(self._ai_evidence, question, terms)
+                    known_names = self._market_catalog_names()
+                needle = _compact_search(question)
+                literal_names = [
+                    name
+                    for _, row in local
+                    if len(name := _record_name(row)) >= 2
+                    and (
+                        _compact_search(name) in needle
+                        or any(
+                            len(alias) >= 2 and _compact_search(alias) in needle
+                            for alias in _as_text_list(row.get("aliases"))
+                        )
                     )
+                ]
+                keys = list(
+                    dict.fromkeys(
+                        [
+                            *(key for key in terms if _compact_search(key) in needle),
+                            *literal_names,
+                            *(key for key in terms if key in known_names),
+                        ]
+                    )
+                )
+                online = await self._online_search.search(
+                    self._api, question, keys or [question], known_names
+                )
+                for row in online:
+                    row["localIconMatch"] = row["name"] in known_names
+                live = self._live.records()
+                live_hits = {}
+                needles = [_compact_search(key) for key in [question, *keys[:4]]]
+                for row in live:
+                    values = [
+                        _compact_search(value)
+                        for value in (row["name"], *row.get("topics", ()))
+                    ]
+                    if any(key and key in value for key in needles for value in values):
+                        live_hits.setdefault(row["name"], row)
+                online.extend(list(live_hits.values())[:2])
+                remote = [self._online_evidence(row) for row in online[:5]]
+                # Keep both kinds of evidence even for questions with many local hits.
+                evidence.extend((local[:2] + remote + local[2:])[:MAX_EVIDENCE])
                 return [line for line, _ in evidence]
 
             if not query or len(query) > MAX_QUESTION:
@@ -1422,7 +1572,19 @@ class PlanetAssistantPlugin(Star):
                         retrieve,
                     )
             names_in_answer = _compact_search(text.partition("\n\n")[2])
-            citations = {int(n) for n in re.findall(r"\[([1-9][0-9]?)\]", text)}
+            citations = dict.fromkeys(
+                int(n) for n in re.findall(r"\[([1-9][0-9]?)\]", text)
+            )
+            links = []
+            for i in citations:
+                if i <= len(evidence):
+                    source = evidence[i - 1][1].get("source", {})
+                    if isinstance(source, dict) and (
+                        url := source_link(source.get("url"))
+                    ):
+                        links.append(f"[{i}] {url}")
+            if links:
+                text += "\n\n来源\n" + "\n".join(links[:4])
             related = [
                 row
                 for i, (_, row) in enumerate(evidence, 1)
@@ -1436,7 +1598,9 @@ class PlanetAssistantPlugin(Star):
             return
         if action in OFFICIAL_MARKET_ACTIONS:
             yield await self._reply(
-                event, await self._query_market(event, action, query), action
+                event,
+                await self._query_market(event, action, query),
+                "菜市看板" if action in {"好星友市集", "市集"} else action,
             )
             return
         if action in ONLINE_ACTIONS:
@@ -1455,13 +1619,30 @@ class PlanetAssistantPlugin(Star):
                     event, "关键词太长，试试只输入名称。", action
                 )
                 return
+            item_names = []
             try:
-                text = await ONLINE_ACTIONS[action](self._api, query)
+                handler = ONLINE_ACTIONS[action]
+                if handler is query_shop:
+                    text = await query_shop(
+                        self._api,
+                        query,
+                        known_names=self._market_catalog_names(),
+                        matched_names=item_names,
+                    )
+                else:
+                    text = await handler(self._api, query)
             except PlanetApiError as exc:
                 logger.warning("Planet Assistant community query failed: %s", exc)
                 text = "星光小站暂时无法访问，稍后再试。"
             yield await self._reply(
-                event, text, "菜价" if action == "今日菜价" else action
+                event,
+                text,
+                "菜价" if action == "今日菜价" else action,
+                records=[
+                    {"name": name}
+                    for name in dict.fromkeys(item_names)
+                    if name in self._market_catalog_names()
+                ],
             )
             return
         if action in {"在线资料", "实时资料"}:
@@ -1545,7 +1726,28 @@ class PlanetAssistantPlugin(Star):
             return
         dataset = self._find_dataset(action)
         if dataset:
-            _, filename, rows = dataset
+            title, filename, rows = dataset
+            if filename == "recipes.json" and query.strip().casefold() in {
+                "随机",
+                "random",
+                "来一道",
+            }:
+                eligible = [
+                    row
+                    for row in rows
+                    if _record_name(row) and isinstance(row.get("ingredients"), list)
+                ]
+                if not eligible:
+                    yield await self._reply_text_for_empty_mode(
+                        event, "当前没有可抽取的菜谱资料。", action
+                    )
+                    return
+                matches = [random.choice(eligible)]
+                text = "随机推荐 · 以游戏内当前资料为准。\n\n" + self._render_records(
+                    "", matches
+                )
+                yield await self._reply(event, text, action, records=matches)
+                return
             if not query:
                 if action in {"鱼", "鱼类"}:
                     yield await self._reply(
@@ -1652,6 +1854,7 @@ class PlanetAssistantPlugin(Star):
     async def terminate(self):
         await self._live.close()
         await self._market.close()
+        await self._online_search.close()
         await self._api.close()
         self._datasets.clear()
         self._cooking = None

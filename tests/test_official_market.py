@@ -37,6 +37,9 @@ def test_cookie_is_passed_only_to_the_read_only_event_endpoint():
             headers={"Cookie": "sid=example", "Origin": ORIGIN, "Referer": EVENT_URL},
         )
         api._get_json.reset_mock()
+        await api.shop_home('{"sid": "example"}')
+        assert api._get_json.await_args.kwargs["headers"]["Cookie"] == "sid=example"
+        api._get_json.reset_mock()
         for cookie in (
             "Cookie: sid=example",
             "sid=example\r\nX-Foo: bar",

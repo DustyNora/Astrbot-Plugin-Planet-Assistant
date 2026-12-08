@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from math import isfinite
 from typing import Any
@@ -186,7 +187,45 @@ async def query_rankings(api: PlanetApiClient, species: str = "") -> str:
     return join_reply(["\n\n".join((lines[0], "\n".join(lines[1:])))])
 
 
-async def query_shop(api: PlanetApiClient, query: str = "") -> str:
+_QUOTE_SUFFIX = re.compile(
+    r"(?P<name>.+?)(?:\s+|[:：]|(?=\d{1,9}\s*(?:碎钱|[×xX*+＋])))"
+    r"(?P<price>[0-9]{1,9})(?:\s*碎钱)?"
+    r"(?:\s*(?:[×xX*+＋]\s*|\s+)(?P<count>[1-9][0-9]{0,4})(?:\s*件)?)?"
+)
+
+
+def shop_quote(
+    row: dict, known_names: set[str] | None = None
+) -> tuple[str, float | None, float | None, bool]:
+    name = _text(row.get("item_name"), 100)
+    price = _number(row.get("price"))
+    count = _number(row.get("item_count"))
+    inferred = False
+    # Matched catalog names can themselves end in digits. Keep those intact.
+    known_names = known_names or set()
+    if (
+        row.get("catalog_price") is None
+        and name not in known_names
+        and (match := _QUOTE_SUFFIX.fullmatch(unicodedata.normalize("NFKC", name)))
+    ):
+        base = match["name"].rstrip()
+        if base and (not base[-1].isdigit() or base in known_names):
+            name = base
+            if price is None:
+                price = int(match["price"])
+                inferred = True
+            if match["count"] is not None and count in (None, 1):
+                count = int(match["count"])
+    return name[:48], price, count, inferred
+
+
+async def query_shop(
+    api: PlanetApiClient,
+    query: str = "",
+    *,
+    known_names: set[str] | None = None,
+    matched_names: list[str] | None = None,
+) -> str:
     """Search public active postings, never the official account shop."""
     page = 1
     if match := re.match(r"^第([0-9]{1,3})页(?:\s+|$)", query):
@@ -210,7 +249,9 @@ async def query_shop(api: PlanetApiClient, query: str = "") -> str:
         ][:limit]
         if postings or page > 1:
             break
-    postings.sort(key=lambda row: compact(_text(row["item_name"])) != compact(term))
+    postings.sort(
+        key=lambda row: compact(shop_quote(row, known_names)[0]) != compact(term)
+    )
     title = f"格连商店 · 星光小站{f' · {query}' if query else ''}"
     info = data.get("pagination")
     pages = _number(info.get("totalPages")) if isinstance(info, dict) else None
@@ -222,13 +263,15 @@ async def query_shop(api: PlanetApiClient, query: str = "") -> str:
         )
     blocks = [title, page_info]
     for row in postings:
-        name = _text(row["item_name"], 48)
+        name, price, count, inferred = shop_quote(row, known_names)
+        if matched_names is not None:
+            matched_names.append(name)
         code = _text(row.get("star_code"), 24)
-        count = _number(row.get("item_count"))
-        price = _number(row.get("price"))
         reference = _number(row.get("catalog_price"))
         line = f"{name} ×{count:g}" if count is not None else name
         line += f" · {price:g} 碎钱" if price is not None else " · 未填报价"
+        if inferred:
+            line += "（标题报价）"
         if price is None and reference is not None:
             line += f"（图鉴参考 {reference:g} 碎钱）"
         if code:
