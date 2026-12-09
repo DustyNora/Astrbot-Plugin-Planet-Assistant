@@ -15,6 +15,7 @@ from .rendering import BACKGROUND_MIME_TYPES
 
 QQ_PLATFORMS = {"qq_official", "qq_official_webhook"}
 QUERY_BUTTON_ID = "planet_assistant.query"
+QUERY_BUTTON_IDS = {QUERY_BUTTON_ID, "planet_assistant.help"}
 MAX_QQ_ATTACHMENTS = 3
 MAX_REPLY_IMAGES = 5
 HASHED_ICON_URL = re.compile(r"/sha256/([a-f0-9]{64})\.png$")
@@ -27,6 +28,9 @@ ASSET_BASE_URL = (
 )
 
 
+PUBLIC_CODE_URL = "https://planet.hoyoverse.com/zh-cn/redeem"
+
+
 @dataclass(frozen=True)
 class ReplyImage:
     title: str
@@ -37,6 +41,7 @@ class ReplyImage:
 class ReplyButton:
     label: str
     query: str
+    url: bool = False
 
 
 def load_icon_manifest(resources: Path) -> dict[str, str]:
@@ -81,8 +86,13 @@ def source_link(value: object) -> str:
     return ""
 
 
-def qq_button_row(button: ReplyButton | None, link: str):
-    if button is None and not link:
+def qq_button_row(
+    button: ReplyButton | tuple[ReplyButton, ...] | list[ReplyButton] | None, link: str
+):
+    buttons_to_add = (
+        (button,) if isinstance(button, ReplyButton) else tuple(button or ())
+    )
+    if not buttons_to_add and not link:
         return None
     try:
         from astrbot.api.message_components import ActionRow, Button
@@ -90,15 +100,25 @@ def qq_button_row(button: ReplyButton | None, link: str):
         return None
 
     buttons = []
-    if button and callable(getattr(filter, "button_action", None)):
-        buttons.append(
-            Button(
-                id=QUERY_BUTTON_ID,
-                label=button.label,
-                action=Button.CallbackAction(data=button.query),
-                style=Button.Style.PRIMARY,
+    if callable(getattr(filter, "button_action", None)):
+        for index, item in enumerate(buttons_to_add[:5]):
+            if item.url:
+                buttons.append(
+                    Button(
+                        id="planet_assistant.source",
+                        label=item.label[:32],
+                        action=Button.UrlAction(url=item.query),
+                    )
+                )
+                continue
+            buttons.append(
+                Button(
+                    id=QUERY_BUTTON_ID if index == 0 else f"{QUERY_BUTTON_ID}.{index}",
+                    label=item.label[:32],
+                    action=Button.CallbackAction(data=item.query),
+                    style=Button.Style.PRIMARY if index == 0 else Button.Style.DEFAULT,
+                )
             )
-        )
     if link:
         buttons.append(
             Button(

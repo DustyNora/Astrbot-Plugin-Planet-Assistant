@@ -12,6 +12,9 @@ from typing import Any
 
 from astrbot.api import logger
 
+from .codex_sync import ENDPOINTS as CODEX_ENDPOINTS
+from .codex_sync import PublicCodexClient
+
 try:
     import aiohttp
 except ImportError:  # Keep the bundled data usable without network dependencies.
@@ -24,6 +27,53 @@ MAX_REFRESH_MINUTES = 10080
 DEFAULT_REFRESH_MINUTES = 60
 REFRESH_MODE_KEY = "live_reference_mode"
 REFRESH_MINUTES_KEY = "live_reference_refresh_minutes"
+DIRECT_ACTIONS = {
+    "图鉴": "图鉴",
+    "物品": "物品",
+    "食材": "食材",
+    "菜谱": "菜谱",
+    "食谱": "菜谱",
+    "友邻": "友邻",
+    "好友": "友邻",
+    "花卉": "花卉",
+    "花": "花卉",
+    "杂交": "杂交",
+    "花卉杂交": "杂交",
+    "作物": "作物",
+    "生物": "生物",
+    "鱼类": "鱼类",
+    "星屿": "星屿",
+    "星海": "星海",
+    "攻略": "攻略",
+    "游戏资料": "游戏资料",
+    "站点资料": "站点资料",
+    "在线资料": "在线资料",
+    "资料来源": "资料来源",
+    "搜索": "搜索",
+    "列表": "列表",
+    "清单": "列表",
+    "帮助": "帮助",
+    "菜单": "帮助",
+    "兑换码": "兑换码",
+    "cdk": "兑换码",
+    "菜价": "菜价",
+    "今日菜价": "菜价",
+    "排行": "排行",
+    "巨物榜": "排行",
+    "格连商店": "格连商店",
+    "格连": "格连商店",
+    "官方菜价": "官方菜价",
+    "官方商店": "官方商店",
+    "菜市看板": "菜市看板",
+    "好星友市集": "菜市看板",
+    "市集": "菜市看板",
+}
+DIRECT_PREFIX_RE = re.compile(
+    "^/("
+    + "|".join(map(re.escape, sorted(DIRECT_ACTIONS, key=len, reverse=True)))
+    + r")(?=$|[\s\u3400-\u9fff])",
+    re.IGNORECASE,
+)
 NEWS_URL = "https://planet.hoyoverse.com/zh-cn/news"
 NEWS_FEED = (
     "https://sg-public-api-static.hoyoverse.com/content_v2_user/app/907f8382b1f64f32/"
@@ -54,7 +104,7 @@ SOURCES = (
         link_url="https://github.com/petitplanet-life/petitplanet-resources",
     ),
     Source("PetitPlanet.life 社区目录", "https://petitplanet.life/", "html"),
-    GAME8,
+    Source("星布谷地在线兑换码", "https://xinggu.i7f.cn/api/redeem-codes", "codex"),
 )
 
 
@@ -144,6 +194,7 @@ def _record(
     url: str = "",
     topics: tuple[str, ...] = (),
     date: str = "",
+    **extra: Any,
 ) -> dict[str, Any]:
     return {
         "name": title,
@@ -155,6 +206,7 @@ def _record(
         "official": source.official,
         "online": True,
         "checkedAt": checked,
+        **extra,
     }
 
 
@@ -223,6 +275,7 @@ def parse_live_page(source: Source, body: str) -> list[dict[str, Any]]:
 class LiveReferenceClient:
     def __init__(self):
         self._session = None
+        self._codex = PublicCodexClient(timeout=TIMEOUT_SECONDS)
 
     def _get_session(self):
         if aiohttp is None:
@@ -242,6 +295,20 @@ class LiveReferenceClient:
     async def _fetch_one(self, source: Source) -> list[dict[str, Any]]:
         if source not in SOURCES:
             raise ValueError("未知来源")
+        if source.kind == "codex":
+            codes = await self._codex.fetch_codes()
+            return [
+                _record(
+                    source,
+                    "星布谷地在线兑换码",
+                    _now(),
+                    topics=(
+                        "兑换码",
+                        *(str(row.get("code", "")) for row in codes[:60]),
+                    ),
+                    codes=codes,
+                )
+            ]
         session = self._get_session()
         try:
             async with session.get(source.url, allow_redirects=False) as response:
@@ -282,10 +349,11 @@ class LiveReferenceClient:
             raise ValueError("无法解析来源响应") from exc
 
     async def fetch(self):
+        sources = tuple(source for source in SOURCES if source.kind != "codex")
         results = await asyncio.gather(
-            *(self._fetch_one(source) for source in SOURCES), return_exceptions=True
+            *(self._fetch_one(source) for source in sources), return_exceptions=True
         )
-        return dict(zip(SOURCES, results, strict=True))
+        return dict(zip(sources, results, strict=True))
 
     async def close(self) -> None:
         if self._session is not None and not self._session.closed:
@@ -296,6 +364,10 @@ class LiveReferenceClient:
 class LiveReferenceRefresh:
     def __init__(self, mode: str, minutes: int):
         self.client = LiveReferenceClient()
+        self.codex = PublicCodexClient(timeout=TIMEOUT_SECONDS)
+        self._codex_snapshots: dict[str, list[dict[str, Any]]] = {}
+        self._codex_success: dict[str, str] = {}
+        self._codex_errors: dict[str, str] = {}
         self.mode = mode
         self.minutes = minutes
         self._snapshots: dict[Source, list[dict[str, Any]]] = {}
@@ -343,13 +415,35 @@ class LiveReferenceRefresh:
 
     async def _update(self) -> None:
         self._attempted_at = _now()
-        try:
-            results = await self.client.fetch()
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Planet Assistant online reference update failed: %s", exc)
-            results = {}
+        results, codex_result = await asyncio.gather(
+            self.client.fetch(), self.codex.fetch(), return_exceptions=True
+        )
         completed = _now()
+        if isinstance(codex_result, dict):
+            codex_results = codex_result
+        else:
+            logger.warning(
+                "Planet Assistant public codex update failed: %s",
+                type(codex_result).__name__,
+            )
+            codex_results = {key: codex_result for _, key in CODEX_ENDPOINTS}
+        for _endpoint, key in CODEX_ENDPOINTS:
+            result = codex_results.get(key)
+            if isinstance(result, list):
+                self._codex_snapshots[key] = result
+                self._codex_success[key] = completed
+                self._codex_errors.pop(key, None)
+            else:
+                self._codex_errors[key] = "公开资料暂不可用"
+        if isinstance(results, BaseException):
+            logger.warning(
+                "Planet Assistant online reference update failed: %s",
+                type(results).__name__,
+            )
+            results = {}
         for source in SOURCES:
+            if source.kind == "codex":
+                continue
             result = results.get(source)
             if isinstance(result, list):
                 self._snapshots[source] = result
@@ -369,22 +463,92 @@ class LiveReferenceRefresh:
             "attempted_at": self._attempted_at,
             "checked_at": self._checked_at,
             "sources": [
-                {
-                    "name": source.name,
-                    "checked_at": self._success.get(source, ""),
-                    "error": self._errors.get(source, ""),
-                }
-                for source in SOURCES
+                *[
+                    {
+                        "name": f"星谷数据公开接口 · {label}",
+                        "checked_at": self._codex_success.get(key, ""),
+                        "error": self._codex_errors.get(key, ""),
+                    }
+                    for key, label in (
+                        ("recipes", "菜谱"),
+                        ("neighbors", "友邻"),
+                        ("flowers", "花卉"),
+                        ("starsea", "星海"),
+                        ("codes", "兑换码"),
+                    )
+                ],
+                *[
+                    {
+                        "name": source.name,
+                        "checked_at": self._success.get(source, ""),
+                        "error": self._errors.get(source, ""),
+                    }
+                    for source in SOURCES
+                    if source.kind != "codex"
+                ],
             ],
         }
 
+    def codex_records(self, key: str) -> list[dict[str, Any]]:
+        return list(self._codex_snapshots.get(key, ()))
+
     def records(self) -> list[dict[str, Any]]:
         ranked = sorted(SOURCES, key=lambda source: not source.official)
-        return [
+        public = [
+            {
+                **row,
+                "online": True,
+                "official": False,
+                "checkedAt": self._codex_success.get(key, ""),
+                "stale": bool(self._codex_errors.get(key)),
+            }
+            for key in ("recipes", "neighbors", "flowers", "codes")
+            for row in self._codex_snapshots.get(key, ())
+        ]
+        starsea = self._codex_snapshots.get("starsea", [])
+        if starsea:
+            bundle = starsea[0]
+            online_starsea = [
+                {
+                    **row,
+                    "online": True,
+                    "official": False,
+                    "checkedAt": self._codex_success.get("starsea", ""),
+                    "stale": bool(self._codex_errors.get("starsea")),
+                }
+                for row in [*bundle.get("species", []), *bundle.get("maps", [])]
+            ]
+            public.extend(online_starsea)
+        codes = self._codex_snapshots.get("codes", [])
+        if codes:
+            public.append(
+                {
+                    "name": "兑换码",
+                    "aliases": ["在线兑换码", "星空码"],
+                    "category": "公开兑换码",
+                    "topics": [
+                        "兑换码",
+                        *(str(row.get("code", "")) for row in codes[:60]),
+                    ],
+                    "source": {
+                        "site": "星谷数据公开接口",
+                        "url": "https://xinggu.i7f.cn/",
+                        "scope": "社区接口记录的服务器范围与期限，未经官方兑换页面逐项核实；以官方兑换页当前信息为准。",
+                    },
+                    "online": True,
+                    "official": False,
+                    "checkedAt": self._codex_success.get("codes", ""),
+                    "stale": bool(self._codex_errors.get("codes")),
+                    "codes": codes,
+                }
+            )
+        official = [
             {**row, "stale": source in self._errors}
             for source in ranked
+            if source.kind != "codex"
             for row in self._snapshots.get(source, [])
         ]
+        return official + public
 
     @property
     def closed(self) -> bool:
@@ -402,3 +566,4 @@ class LiveReferenceRefresh:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         await self.client.close()
+        await self.codex.close()

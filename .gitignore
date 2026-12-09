@@ -17,8 +17,11 @@ coverage/
 /.operit/
 /.astrbot-migration-backup/
 /.astrbot-smoke/
-/astrbot_plugin_planet_assistant.zip
-/astrbot_plugin_planet_assistant_preview.zip
+/release-source/
+*.log
+*.tmp
+*.zip
+CHANGELOG.md
 
 # Private APK-extracted raw Unity assets; never ship with the plugin
 /resources/branding/apk-extracted/

@@ -1,6 +1,6 @@
 name: astrbot_plugin_planet_assistant
 display_name: 星布谷地助手
-version: "0.1.3"
+version: "0.1.4"
 author: DustyNora
 repo: https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant
 desc: 查询星布谷地图鉴、作物、菜谱与攻略；支持群聊名单和多种回复方式。

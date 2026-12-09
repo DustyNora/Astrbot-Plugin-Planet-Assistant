@@ -29,7 +29,7 @@ const replyGroups = byId("reply-groups");
 const overrideForm = byId("reply-overrides");
 const aiModel = byId("ai-model");
 const imageReferenceMode = byId("image-reference-mode");
-const DEFAULT_ASSET_BASE_URL = "https://raw.githubusercontent.com/DustyNora/planet-assistant-assets/main";
+const DEFAULT_ASSET_BASE_URL = "https://raw.githubusercontent.com/DustyNora/planet-assistant-assets/c572ad042198748400dc5b81c09e669274754705";
 const aiForm = byId("ai-form");
 const formatLabels = {text: "文字", image: "图片", markdown: "Markdown", hybrid: "混合（单条消息）"};
 let replyOptions = [];
@@ -80,7 +80,7 @@ function renderReplyGroups(data) {
     details.append(
       summary,
       ...commands.map((name) =>
-        modeRow(`/Planet ${name}`, "command", name, data.reply_command_modes?.[name]),
+        modeRow(`/${name}`, "command", name, data.reply_command_modes?.[name]),
       ),
     );
     section.append(details);

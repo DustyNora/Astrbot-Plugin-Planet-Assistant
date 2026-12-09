@@ -50,6 +50,10 @@ def load_plugin_module():
     components_module.ActionRow = ActionRow
     components_module.Button = Button
 
+    class _CommandFacade:
+        def button_action(self, action_id):
+            return lambda fn: fn
+
     class DummyFilter:
         class CustomFilter:
             pass
@@ -199,6 +203,18 @@ def test_reply_markdown_and_image_document_escape_content(tmp_path):
     assert "background-size:cover" in document
     assert "Noto Sans CJK SC" in document
     assert "fonts.googleapis.com" not in document
+
+    # Long help text should remain in a single, flexible column so CSS grid
+    # cannot squeeze CJK text into a narrow strip beside a reserved gallery.
+    long_help = "【游戏资料】\n" + "`/Planet 游戏资料 PTPL1204` 查询资料。" * 16
+    help_card = image_document("帮助", long_help, image)
+    assert 'class="portrait' in help_card
+    assert (
+        ".text-heavy .content{grid-template-columns:minmax(0,1fr);gap:0}" in help_card
+    )
+    assert ".copy{min-width:0;max-width:100%;overflow-wrap:anywhere}" in help_card
+    assert '<aside class="gallery"' not in help_card
+
     copyable = markdown_text(
         "今日菜价 · 星光小站\n\n辣椒\n19 碎钱 · 星空码 TEST",
         include_copyable=True,
@@ -395,6 +411,9 @@ def test_live_refresh_configuration_failure_recovery_and_web_routes():
                 )
             )
             plugin = module.PlanetAssistantPlugin(context, config)
+            plugin._live.codex.fetch = AsyncMock(
+                return_value={key: [] for _, key in live_reference.CODEX_ENDPOINTS}
+            )
             assert len(routes) == 5
             assert plugin._plugin_data["live_reference_refresh_minutes"] == 17
             await plugin.initialize()
@@ -406,7 +425,9 @@ def test_live_refresh_configuration_failure_recovery_and_web_routes():
             assert not (await status_route())["ok"]["attempted_at"]
 
             sources = live_reference.SOURCES
-            news = sources[1]
+            news = next(
+                source for source in sources if source.name == "星布谷地官方公告"
+            )
             row = {
                 "name": "季节公告",
                 "official": True,
@@ -444,8 +465,14 @@ def test_live_refresh_configuration_failure_recovery_and_web_routes():
             assert calls == 1
             status = response["ok"]
             last_success = status["checked_at"]
-            assert last_success and last_success == status["sources"][1]["checked_at"]
-            assert status["sources"][0]["error"] == "离线"
+            news_status = next(
+                item for item in status["sources"] if item["name"] == news.name
+            )
+            home_status = next(
+                item for item in status["sources"] if item["name"] == "星布谷地官网首页"
+            )
+            assert last_success and last_success == news_status["checked_at"]
+            assert home_status["error"] == "离线"
             assert plugin._live.records()[0]["name"] == "季节公告"
             assert not plugin._live.records()[0]["stale"]
 
@@ -467,13 +494,20 @@ def test_live_refresh_configuration_failure_recovery_and_web_routes():
             plugin._live.client.fetch = offline_fetch
             status = (await refresh_route())["ok"]
             assert status["checked_at"] == last_success
-            assert status["sources"][1]["checked_at"] == last_success
-            assert status["sources"][1]["error"] == "网络中断"
+            news_status = next(
+                item for item in status["sources"] if item["name"] == news.name
+            )
+            assert news_status["checked_at"] == last_success
+            assert news_status["error"] == "网络中断"
             assert "上次成功" in await reply("/Planet 在线资料 沐雪季")
             assert plugin._live.records()[0]["name"] == "季节公告"
             assert plugin._live.records()[0]["stale"]
             plugin._live.client.fetch = fetch
-            assert not (await refresh_route())["ok"]["sources"][1]["error"]
+            recovered = (await refresh_route())["ok"]
+            news_status = next(
+                item for item in recovered["sources"] if item["name"] == news.name
+            )
+            assert not news_status["error"]
             assert not plugin._live.records()[0]["stale"]
             settings = await routes[(f"/{module.PLUGIN_NAME}/settings", ("GET",))]()
             assert settings["ok"]["live_reference"]["sources"]
@@ -740,34 +774,26 @@ def test_help_is_specific_to_available_features():
     plugin = module.PlanetAssistantPlugin(None)
     help_text = plugin._help_text(FakeEvent("/Planet 帮助"))
     for text in (
-        "默认先显示名称或别名完整命中的条目",
-        "/Planet 作物 番茄",
-        "/Planet 作物 精确 丰硕番茄",
-        "/Planet 菜谱 清炖草鱼汤",
-        "/Planet 友邻 云果",
-        "/Planet 花卉 白冰凌花",
-        "/Planet 杂交 奶桃冰凌花",
-        "/Planet 星屿 竹叶之屿",
-        "/Planet 星海 竹夜之屿",
-        "/Planet 攻略 开荒",
-        "/Planet 列表 生物",
-        "/Planet 菜价 辣椒",
-        "/Planet 排行 樱鳟",
+        "图鉴与生活",
+        "探索与攻略",
+        "兑换码与活动",
+        "菜市与 AI",
+        "/图鉴 树胶",
+        "/菜谱 清炖草鱼汤",
+        "/友邻 云果",
+        "/花卉 白冰凌花",
+        "/列表 鱼类",
+        "/兑换码",
+        "/pp 草鱼能替代海鱼做菜吗？",
+        "/Planet 帮助",
     ):
         assert text in help_text
-    assert "/Planet 好星友市集" in help_text
-    assert "/Planet 图鉴 树胶" in help_text
-    assert "/pp 草鱼能替代海鱼做菜吗？" in help_text
-    assert "`/ai`" not in help_text
-    for alias in ("p", "星布", "星布谷地", "杏鲍菇"):
-        assert f"`/{alias}`" in help_text
-    for alias in ("星布", "星布谷地", "杏鲍菇"):
-        assert f"`#{alias}`" not in help_text
+    assert "/p " not in help_text
 
 
 def test_parse_command_prefix_aliases_are_exclusive():
     module = load_plugin_module()
-    slash = ("Planet", "planet", "PLANET", "p", "星布", "星布谷地", "杏鲍菇")
+    slash = ("Planet", "planet", "PLANET", "星布", "星布谷地", "杏鲍菇")
     for alias in slash:
         assert module._parse_command(f"/{alias} 图鉴 树胶") == "图鉴 树胶"
         assert module._parse_command(f"/{alias}图鉴 树胶") == "图鉴 树胶"
@@ -786,6 +812,8 @@ def test_parse_command_prefix_aliases_are_exclusive():
         "/ai 草鱼",
         "/AI草鱼",
         "/ai",
+        "/p 图鉴 树胶",
+        "/p图鉴树胶",
     ):
         assert module._parse_command(message) is None
     for prefix in ("/pp", "/PP", "/sou", "/智搜"):
@@ -794,6 +822,14 @@ def test_parse_command_prefix_aliases_are_exclusive():
     assert module._parse_command("/pp 图鉴 树胶") == "ai搜 图鉴 树胶"
     assert module._parse_command("/pp") == "ai搜"
     assert module._parse_command("/Planet AI搜 草鱼") == "AI搜 草鱼"
+    assert module._parse_command("/Planet 图鉴 树胶") == "图鉴 树胶"
+    assert module._parse_command("/图鉴 树胶") == "图鉴 树胶"
+    assert module._parse_command("/图鉴树胶") == "图鉴 树胶"
+    assert module._parse_command("/菜谱清炖草鱼汤") == "菜谱 清炖草鱼汤"
+    assert module._parse_command("/兑换码") == "兑换码"
+    assert module._parse_command("/列表 鱼类") == "列表 鱼类"
+    assert module._parse_command("/Planet列表 鱼类") == "列表 鱼类"
+    assert module._parse_command("/花卉杂交奶桃冰凌花") == "杂交 奶桃冰凌花"
 
 
 def test_bundled_dataset_queries():
@@ -970,7 +1006,6 @@ def test_slash_commands_work_with_and_without_host_wake_prefix_stripping():
         handler_filter = module._PlanetCommandFilter()
         for alias in (
             "Planet",
-            "p",
             "星布",
             "星布谷地",
             "杏鲍菇",
@@ -995,7 +1030,7 @@ def test_slash_commands_work_with_and_without_host_wake_prefix_stripping():
         empty.message_obj = types.SimpleNamespace(message_str="/星布谷地")
         assert handler_filter.filter(empty, {})
         [result] = [r async for r in plugin.on_planet_command(empty)]
-        assert "/Planet 图鉴 树胶" in result.text
+        assert "/图鉴 树胶" in result.text
 
     asyncio.run(verify())
 
@@ -1347,16 +1382,25 @@ def test_help_shows_examples_without_internal_labels():
         event = FakeEvent("/Planet 帮助")
         [result] = [reply async for reply in plugin.on_planet_command(event)]
         result = result.text
-        assert result.splitlines()[0] == "星布谷地 · 游戏资料助手"
-        assert "【模糊查找】" in result and "【星光小站】" in result
-        assert "/Planet 菜价 辣椒" in result
+        assert result.splitlines()[0] == "星布谷地助手 · 常用指令"
+        for example in (
+            "/图鉴 树胶",
+            "/菜谱 清炖草鱼汤",
+            "/友邻 云果",
+            "/列表 鱼类",
+            "/兑换码",
+            "/菜价 辣椒",
+            "/pp 草鱼能替代海鱼做菜吗？",
+            "/Planet 帮助",
+        ):
+            assert example in result
+        assert "图鉴与生活" in result and "探索与攻略" in result
+        assert "官方菜价" in result and "仅管理员可用" in result
         assert "适配版" not in result and "AstrBot" not in result
-        assert "/Planet 官方菜价" in result
-        assert "群聊或私聊" in result
+        assert "/p " not in result
         event = FakeEvent("/Planet 帮助", admin=True, private=True)
         [admin_result] = [reply async for reply in plugin.on_planet_command(event)]
-        assert "/Planet 官方菜价" in admin_result.text
-        assert "星布谷地市集助手" in admin_result.text
+        assert "官方菜价" in admin_result.text
         assert "米哈游" not in admin_result.text
 
     asyncio.run(verify())
@@ -1514,3 +1558,123 @@ def test_ai_uses_selected_or_session_provider_and_passes_local_evidence():
                 ctx.get_current_chat_provider_id.assert_awaited_once_with("test-origin")
 
     asyncio.run(verify())
+
+
+def test_public_codex_mapping_retains_player_data_and_source():
+    load_plugin_module()
+    from planet_assistant_test_plugin.codex_sync import PublicCodexClient
+
+    recipes = PublicCodexClient._map(
+        "recipes",
+        {"recipes": [{"name": "炖煮鱼汤", "quality": "A", "ingredients": []}]},
+    )
+    assert recipes[0]["name"] == "炖煮鱼汤"
+    assert recipes[0]["source"]["site"].startswith("星谷数据公开接口")
+
+    neighbor = PublicCodexClient._map(
+        "neighbors",
+        {
+            "neighbors": [
+                {"name": "云果", "likes": [{"name": "苹果"}], "dislikes": ["杂草"]}
+            ]
+        },
+    )[0]
+    assert neighbor["giftGuide"]["喜爱"] == "苹果"
+    assert neighbor["giftGuide"]["反感"] == "杂草"
+
+    flowers = PublicCodexClient._map(
+        "flowers",
+        {
+            "flowers": [{"name": "白花", "family": "花"}],
+            "recipes": [
+                {"result": "粉花", "parent1": "白花", "parent2": "红花", "grade": "A"}
+            ],
+        },
+    )
+    assert any(
+        row.get("name") == "粉花" and row.get("parents") == ["白花", "红花"]
+        for row in flowers
+    )
+
+    starsea = PublicCodexClient._map(
+        "starsea",
+        {
+            "maps": [{"code": "H84", "name": "禾夏H84区", "points": []}],
+            "species": [{"name": "蓝鱼"}],
+        },
+    )[0]
+    assert starsea["maps"][0]["code"] == "H84"
+    assert starsea["species"][0]["name"] == "蓝鱼"
+
+    codes = PublicCodexClient._map(
+        "redeem-codes",
+        {
+            "items": [
+                {
+                    "code": "STAR2026",
+                    "reward": "道具",
+                    "region": "cn",
+                    "expiresAt": "2027-01-01",
+                }
+            ]
+        },
+    )
+    assert codes[0]["code"] == "STAR2026"
+    assert codes[0]["scope"] == "国服"
+    assert codes[0]["validUntil"] == "2027-01-01"
+    assert "官方兑换页面" in codes[0]["source"]["scope"]
+
+
+def test_direct_slash_commands_keep_meaning_and_legacy_prefix():
+    module = load_plugin_module()
+    cases = {
+        "/图鉴树胶": "图鉴 树胶",
+        "/图鉴 树胶": "图鉴 树胶",
+        "/菜谱清炖草鱼汤": "菜谱 清炖草鱼汤",
+        "/友邻云果": "友邻 云果",
+        "/花卉杂交奶桃冰凌花": "杂交 奶桃冰凌花",
+        "/兑换码": "兑换码",
+        "/列表 鱼类": "列表 鱼类",
+        "/Planet 图鉴 树胶": "图鉴 树胶",
+        "/Planet列表 鱼类": "列表 鱼类",
+        "/p 图鉴 树胶": None,
+        "/图鉴abc": None,
+    }
+    for message, expected in cases.items():
+        assert module._parse_command(message) == expected
+    help_text = module.PlanetAssistantPlugin(None)._help_text(FakeEvent("/帮助"))
+    assert "/Planet" in help_text
+    assert "/p " not in help_text
+    assert "花卉与生活" not in help_text
+
+
+def test_multiple_help_buttons_and_public_url_button():
+    module = load_plugin_module()
+    row = module.qq_button_row(
+        (
+            module.ReplyButton("查图鉴", "图鉴 树胶"),
+            module.ReplyButton("兑换码", "兑换码"),
+            module.ReplyButton(
+                "官方兑换页", "https://planet.hoyoverse.com/zh-cn/redeem", url=True
+            ),
+        ),
+        "",
+    )
+    assert row is not None
+    assert len(row.buttons) == 3
+    assert [button.label for button in row.buttons] == [
+        "查图鉴",
+        "兑换码",
+        "官方兑换页",
+    ]
+    assert row.buttons[0].action.data == "图鉴 树胶"
+    assert row.buttons[2].action.url == "https://planet.hoyoverse.com/zh-cn/redeem"
+
+
+def test_long_help_stays_vertical_and_emits_section_headers(tmp_path):
+    from planet_assistant_test_plugin.rendering import image_document
+
+    long_help = "星布谷地助手\n图鉴与生活\n/图鉴 树胶 · /菜谱 清炖草鱼汤\n" * 20
+    document = image_document("帮助", long_help, None)
+    assert 'class="portrait' in document
+    assert '<h2 class="section-title">图鉴与生活</h2>' in document

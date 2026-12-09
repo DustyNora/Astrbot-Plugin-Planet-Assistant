@@ -8,7 +8,7 @@ try:
 except ImportError:  # Offline queries can still run without aiohttp.
     aiohttp = None
 
-USER_AGENT = "PlanetAssistant-AstrBot/0.1.1 (+https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant)"
+USER_AGENT = "PlanetAssistant-AstrBot/0.1.4 (+https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant)"
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 
 

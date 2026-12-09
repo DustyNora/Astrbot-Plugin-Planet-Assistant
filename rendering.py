@@ -175,8 +175,7 @@ def image_viewport_height(
     """Estimate a full-page screenshot height while accounting for layout columns."""
     lines = [line.strip() for line in _safe_text(body).splitlines() if line.strip()]
     short_landscape = len(body) <= 360 and 0 < picture_count <= 4 and not cover
-    text_heavy = len(body) > 600
-    landscape = landscape or short_landscape or text_heavy
+    landscape = landscape or short_landscape
     chars_per_line = 20 if landscape else 30
     wrapped = sum(
         max(1, (len(line) + chars_per_line - 1) // chars_per_line) for line in lines
@@ -186,7 +185,7 @@ def image_viewport_height(
     rows = (max(0, picture_count) + columns - 1) // columns
     gallery_height = (
         0
-        if short_landscape or text_heavy
+        if short_landscape or (len(body) > 600 and landscape)
         else rows * (150 if landscape else 174) + (28 if rows else 0)
     )
     cover_height = 220 if cover else 0
@@ -231,7 +230,11 @@ def image_document(
         line = raw.strip()
         if not line:
             continue
-        if line in SECTION_LABELS:
+        if (
+            line in {"图鉴与生活", "探索与攻略", "兑换码与活动", "菜市与 AI"}
+            or line == "花卉与杂交"
+            or line in SECTION_LABELS
+        ):
             blocks.append(f'<h2 class="section-title">{html.escape(line)}</h2>')
         elif step := re.fullmatch(r"(\d+)\.\s+(.+)", line):
             blocks.append(
@@ -258,7 +261,7 @@ def image_document(
         )
     short_landscape = len(body) <= 360 and 0 < len(gallery) <= 4 and not banner
     text_heavy = len(body) > 600
-    landscape = short_landscape or text_heavy
+    landscape = short_landscape and not text_heavy
     layout = "landscape" if landscape else "portrait"
     height = image_viewport_height(
         body, len(gallery), cover=bool(banner), landscape=landscape
@@ -288,11 +291,11 @@ def image_document(
         .subtitle{{margin:5px 0 0;color:#c9ddc4;font-size:20px;line-height:1.35;overflow-wrap:anywhere}}
         .brand{{flex:none;width:54px;height:54px;object-fit:cover;border-radius:13px}}
         .cover{{display:block;width:100%;height:180px;object-fit:cover;border-radius:13px;margin:10px 0 16px}}
-        .content{{display:grid;grid-template-columns:minmax(0,1fr)}}
+        .content{{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}}
         .landscape .content{{grid-template-columns:minmax(0,1fr) 290px;gap:22px;align-items:start}}
-        .text-heavy .content{{grid-template-columns:minmax(0,1fr) 180px;gap:18px}}
-        .copy{{min-width:0}}
-        p{{margin:0 0 10px;font-size:28px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}}
+        .text-heavy .content{{grid-template-columns:minmax(0,1fr);gap:0}}
+        .copy{{min-width:0;max-width:100%;overflow-wrap:anywhere}}
+        p{{max-width:100%;margin:0 0 10px;font-size:28px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}}
         .field{{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 8px}}
         .field strong{{color:#d8edc6}}
         .section-title{{margin:16px 0 8px;padding-top:9px;border-top:1px solid #ffffff30;color:#d8edc6;font-size:25px}}

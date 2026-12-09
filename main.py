@@ -28,6 +28,7 @@ from .community import query_prices, query_rankings, query_shop
 from .cooking import CookingData, index_recipes, ingredient_tags
 from .live_reference import (
     DEFAULT_REFRESH_MINUTES,
+    DIRECT_ACTIONS,
     REFRESH_MINUTES_KEY,
     REFRESH_MODE_KEY,
     LiveReferenceRefresh,
@@ -76,9 +77,7 @@ from .reply_modes import (
 from .search_terms import compact as _compact_search
 from .search_terms import meaning_match, sound_rank
 
-PREFIX_RE = re.compile(
-    r"(?i)^/(?:planet|p|星布谷地|杏鲍菇|星布)(?=[\s\u4e00-\u9fff]|$)"
-)
+PREFIX_RE = re.compile(r"(?i)^/(?:planet|星布谷地|杏鲍菇|星布)(?=[\s\u4e00-\u9fff]|$)")
 AI_PREFIX_RE = re.compile(r"(?i)^/(?:pp|sou|智搜)(?=[\s\u3400-\u9fff]|$)")
 DISPATCHED_KEY = "astrbot_plugin_planet_assistant.dispatched"
 OFFICIAL_MARKET_ACTIONS = {"官方菜价", "官方商店", "菜市看板", "好星友市集", "市集"}
@@ -143,7 +142,7 @@ DATASET_MAP: dict[str, tuple[str, str, str | None]] = {
     "岛屿": ("island-maps.json", "星屿", "islands"),
     "islands": ("island-maps.json", "星屿", "islands"),
     "花卉": ("flowers.json", "花卉", "flowers"),
-    "花": ("flowers.json", "花卉", "flowers"),
+    "杂交": ("flowers.json", "花卉", "flowers"),
     "creatures": ("creatures.json", "生物", "items"),
     "生物": ("creatures.json", "生物", "items"),
     "鱼": ("creatures.json", "鱼类", "items"),
@@ -158,6 +157,7 @@ DATASET_MAP: dict[str, tuple[str, str, str | None]] = {
     "wiki资料": ("wiki-reference.json", "星布谷地 BWIKI", "items"),
     "bwiki": ("wiki-reference.json", "星布谷地 BWIKI", "items"),
     "wiki": ("wiki-reference.json", "星布谷地 BWIKI", "items"),
+    "兑换码": ("redeem-codes.json", "兑换码", "items"),
 }
 
 
@@ -169,8 +169,21 @@ def _parse_command(message: str) -> str | None:
     text = _normalize(message)
     if match := AI_PREFIX_RE.match(text):
         return ("ai搜 " + text[match.end() :].strip()).rstrip()
-    match = PREFIX_RE.match(text)
-    return text[match.end() :].strip() if match else None
+    if match := PREFIX_RE.match(text):
+        return text[match.end() :].strip()
+    for prefix, action in sorted(
+        DIRECT_ACTIONS.items(), key=lambda entry: len(entry[0]), reverse=True
+    ):
+        if not text.startswith("/" + prefix):
+            continue
+        remainder = text[len(prefix) + 1 :]
+        if remainder and not (
+            remainder[0].isspace() or "\u3400" <= remainder[0] <= "\u9fff"
+        ):
+            continue
+        query = remainder.strip()
+        return " ".join(part for part in (action, query) if part)
+    return None
 
 
 def _command_body(event: AstrMessageEvent) -> str | None:
@@ -283,20 +296,40 @@ def _island_records(value: Any) -> list[dict[str, Any]]:
 
 
 def _starsea_records(value: Any) -> list[dict[str, Any]]:
-    records = _records(value, "species")
-    for map_record in _records(value, "maps"):
-        points = _records(map_record, "points")
-        records.append(
-            {
-                "name": map_record.get("name"),
-                "code": map_record.get("code"),
-                "note": map_record.get("note"),
-                "points": [point["name"] for point in points if point.get("name")],
-            }
-        )
-        records.extend(
-            {"region": map_record.get("name", ""), **point} for point in points
-        )
+    if isinstance(value, dict) and isinstance(value.get("species"), list):
+        records = _records(value, "species")
+        for map_record in _records(value, "maps"):
+            points = _records(map_record, "points")
+            records.append(
+                {
+                    "name": map_record.get("name"),
+                    "code": map_record.get("code"),
+                    "note": map_record.get("note"),
+                    "points": [point["name"] for point in points if point.get("name")],
+                    "source": map_record.get("source", {}),
+                }
+            )
+            records.extend(
+                {"region": map_record.get("name", ""), **point} for point in points
+            )
+        return records
+    records = []
+    for bundle in _records(value):
+        records.extend(_records(bundle, "species"))
+        for map_record in _records(bundle, "maps"):
+            points = _records(map_record, "points")
+            records.append(
+                {
+                    "name": map_record.get("name"),
+                    "code": map_record.get("code"),
+                    "note": map_record.get("note"),
+                    "points": [point["name"] for point in points if point.get("name")],
+                    "source": map_record.get("source", {}),
+                }
+            )
+            records.extend(
+                {"region": map_record.get("name", ""), **point} for point in points
+            )
     return records
 
 
@@ -310,6 +343,7 @@ def _record_name(row: dict[str, Any]) -> str:
         "result",
         "display_name",
         "kind",
+        "code",
     ):
         value = row.get(key)
         if value is not None and str(value).strip():
@@ -735,10 +769,22 @@ class PlanetAssistantPlugin(Star):
         action: str,
         *,
         records: Sequence[dict[str, Any]] = (),
-        button: ReplyButton | None = None,
+        button: ReplyButton | tuple[ReplyButton, ...] | list[ReplyButton] | None = None,
         ai: bool = False,
     ):
         """Build one result chain; never send a second message as an image fallback."""
+        if (
+            (
+                buttons := (
+                    button
+                    if isinstance(button, (tuple, list))
+                    else ((button,) if button else ())
+                )
+            )
+            and any(item.url for item in buttons)
+            and event.get_platform_name() not in QQ_PLATFORMS
+        ):
+            text += "\n官方兑换页：" + next(item.query for item in buttons if item.url)
         lines = set(text.splitlines())
         market_items = ONLINE_ACTIONS.get(action) is query_shop
         names: list[str] = []
@@ -778,25 +824,23 @@ class PlanetAssistantPlugin(Star):
                 if not images and len(records) == 1 and records[0].get("posterSteps")
                 else None
             )
+            html_document = image_document(
+                title,
+                text,
+                background,
+                branding=BRAND_ICON,
+                cover=cover,
+                pictures=tuple((image.title, image.path) for image in images),
+            )
             return await self.html_render(
-                image_document(
-                    title,
-                    text,
-                    background,
-                    branding=BRAND_ICON,
-                    cover=cover,
-                    pictures=tuple((image.title, image.path) for image in images),
-                ),
+                html_document,
                 {},
                 options={
                     "type": "png",
                     "scale": "css",
                     "viewport_width": IMAGE_WIDTH,
                     "viewport_height": image_viewport_height(
-                        text,
-                        len(images),
-                        cover=bool(cover),
-                        landscape=len(text) > 600,
+                        text, len(images), cover=bool(cover)
                     ),
                     "full_page": True,
                 },
@@ -998,49 +1042,27 @@ class PlanetAssistantPlugin(Star):
         return self._datasets[key]
 
     def _help_text(self, _event: AstrMessageEvent) -> str:
-        lines = [
-            "星布谷地 · 游戏资料助手",
-            "输入 `/Planet 图鉴 树胶`，或发送 `/Planet` 查看帮助。",
-            "",
-            "【星布谷地市集助手】",
-            "`/Planet 官方菜价` 查角色菜价，`/Planet 官方商店` 查商店，`/Planet 好星友市集`（`菜市看板`）查玩家菜市报价。",
-            "启用并完成登录配置后，管理员可在群聊或私聊使用。",
-            "",
-            "【模糊查找】",
-            "默认先显示名称或别名完整命中的条目，再查名称片段、常见近义词与谐音。",
-            "例：`/Planet 作物 番茄` 先看番茄，再看瘦小番茄、丰硕番茄等品种。",
-            "",
-            "【精确查找】",
-            "加上「精确」仅显示名称或别名完整匹配的条目。",
-            "例：`/Planet 作物 精确 丰硕番茄`、`/Planet 图鉴 精确 树脂胶`。",
-            "",
-            "【游戏资料】",
-            "`/Planet 在线资料` 查看近期官网公告，或用 `/Planet 在线资料 沐雪季` 按关键词查在线来源。",
-            "`/Planet 资料来源` 浏览 TapTap 与星布谷地 BWIKI 社区索引；详情链接和版本范围随条目显示。",
-            "`/Planet 游戏资料 平台下载`、`/Planet 游戏资料 兑换说明`、`/Planet 游戏资料 PTPL1204`、`/Planet 游戏资料 沐雪季`：查询官网来源的下载、兑换和活动信息。",
-            "限时内容注明核对日期；若与测试或社区资料冲突，以官网当前公告为准。",
-            "`/Planet 站点资料 卷心菜` 可查社区测试期资料（未逐条核对正式版），冲突时以官网为准。",
-            "`/Planet 食材 河鱼` 查烹饪用的淡水鱼；`/Planet 食材 蓝色水果` 查对应颜色的水果。",
-            "`/Planet 鱼类` 浏览139种河鱼与海鱼，也可用 `/Planet 鱼类 红钻吸鳅` 查询品阶、钓点、季节、时段和天气。",
-            "`/Planet 图鉴 树胶`、`/Planet 菜谱 清炖草鱼汤`、`/Planet 菜谱 随机`、`/Planet 友邻 云果`：查询菜谱和图鉴，也可随机抽一道菜。",
-            "`/Planet 作物 番茄`、`/Planet 花卉 白冰凌花`、`/Planet 杂交 奶桃冰凌花`：查询作物与花卉。",
-            "`/Planet 星屿 竹叶之屿`、`/Planet 星海 竹夜之屿`、`/Planet 生物 樱鳟`：查询探索图鉴。",
-            "`/Planet 游戏资料 禾夏`、`/Planet 游戏资料 领取奖励`：查询开局选星系和领奖流程。",
-            "`/Planet 攻略 开荒`、`/Planet 攻略 鱼线 变红` 可按标题、别名和正文找攻略。",
-            "`/Planet 搜索 钓鱼` 同时查图鉴和攻略；命中本地图片时会随结果展示。",
-            "`/Planet 资料来源 每日必做`、`/Planet 资料来源 云果`、`/Planet 资料来源 玉米`：搜索 TapTap 与星布谷地 BWIKI 社区资料。",
-            "`/Planet 列表 菜谱`、`/Planet 列表 生物` 或 `/Planet 列表 友邻` 查看分类清单。`/Planet 菜谱 随机` 抽取一道菜；`/Planet 列表 鱼类 第2页` 翻页，用 `/Planet 鱼类 高地 湖泊 雨天` 组合查条件。资料可离线查询。",
-            "",
-            "【AI 搜问】",
-            "`/pp 草鱼能替代海鱼做菜吗？` 结合随包资料和公开在线来源回答，也可用 `/sou`、`/智搜` 或 `/Planet AI搜`。",
-            "",
-            "【星光小站】",
-            "`/Planet 格连商店 电脑` 按名称片段查看玩家在售投稿；`/Planet 格连商店 第2页 电脑` 翻页。",
-            "`/Planet 菜价 辣椒` 查询公开菜价；`/Planet 排行 樱鳟` 查询巨物榜。数据来自玩家投稿，不代表官方实时价格。",
-            "",
-            "也可用 `/p`、`/星布`、`/星布谷地`、`/杏鲍菇`，前导 `/` 不能省略。",
-        ]
-        return "\n".join(lines)
+        return """\
+星布谷地助手 · 常用指令
+直接输入斜杠指令，也可加 /Planet 前缀；支持名称模糊查找。
+
+图鉴与生活
+/图鉴 树胶 · /菜谱 清炖草鱼汤 · /友邻 云果
+/作物 番茄 · /花卉 白冰凌花 · /杂交 奶桃冰凌花
+/生物 樱鳟 · /鱼类 红钻吸鳅 · /列表 鱼类
+
+探索与攻略
+/星屿 竹叶之屿 · /星海 竹夜之屿 · /攻略 开荒
+/搜索 钓鱼 · /游戏资料 兑换说明 · /在线资料 沐雪季
+
+兑换码与活动
+/兑换码 查看近期社区快照；服务器范围与有效期以官方兑换页为准。
+
+菜市与 AI
+/菜价 辣椒 · /排行 樱鳟 · /格连商店 电脑
+/官方菜价、/官方商店、/市集 仅管理员可用，需先在设置启用。
+/pp 草鱼能替代海鱼做菜吗？
+完整指令仍可用：/Planet 帮助；前缀 / 不能省略。"""
 
     def _cooking_data(self) -> CookingData:
         if self._cooking is None:
@@ -1148,17 +1170,26 @@ class PlanetAssistantPlugin(Star):
             elif filename == "island-maps.json":
                 rows = _island_records(data)
             elif filename == "flowers.json":
-                rows = _flower_records(data)
+                rows = _merge_records(
+                    _flower_records(data), self._live.codex_records("flowers")
+                )
             elif filename == "ref_starsea.json":
-                rows = _starsea_records(data)
+                rows = _merge_records(
+                    _starsea_records(data),
+                    _starsea_records(self._live.codex_records("starsea")),
+                )
             else:
                 rows = _records(data, nested_key)
                 if filename == "recipes.json":
-                    rows = _merge_records(
+                    local_rows = _merge_records(
                         self._cooking_data()[0], _records(self._dataset(filename))
+                    )
+                    rows = _merge_records(
+                        local_rows, self._live.codex_records("recipes")
                     )
                 elif filename == "neighbors.json":
                     rows = _merge_records(rows, _records(self._dataset(filename)))
+                    rows = _merge_records(rows, self._live.codex_records("neighbors"))
                     sources = {
                         row["subject"]: row
                         for row in self._source_records()
@@ -1181,6 +1212,10 @@ class PlanetAssistantPlugin(Star):
         if kind in {"鱼", "鱼类"}:
             rows = [row for row in rows if row.get("creatureType") in {"河鱼", "海鱼"}]
         return title, filename, rows
+
+    @staticmethod
+    def _record_name_for_code(row: dict[str, Any]) -> str:
+        return str(row.get("code") or "")
 
     @staticmethod
     def _search(
@@ -1306,9 +1341,43 @@ class PlanetAssistantPlugin(Star):
             return f"没找到「{query}」，试试更短的关键词。"
         blocks = []
         for row in rows:
+            if not row.get("name") and row.get("code"):
+                row = {**row, "name": row["code"]}
             name = _record_name(row)
             title = name[:80] if name else ""
             source = row.get("source")
+            if row.get("online") and isinstance(row.get("codes"), list):
+                codes = row["codes"]
+                checked = row.get("checkedAt", "")
+                checked = checked.replace("T", " ")[:16] if checked else "时间未知"
+                code_lines = []
+                for code in codes[:12]:
+                    code_lines.append(
+                        "\n".join(
+                            value
+                            for value in (
+                                f"兑换码：{code.get('code', '')}",
+                                f"奖励：{code.get('reward', '')}"
+                                if code.get("reward")
+                                else "",
+                                f"适用服务器：{code.get('scope', '')}"
+                                if code.get("scope")
+                                else "",
+                                f"记录期限：{code.get('validUntil', '')}"
+                                if code.get("validUntil")
+                                else "",
+                            )
+                            if value
+                        )
+                    )
+                if row.get("stale"):
+                    code_lines.append("本次刷新失败，以上为上次成功快照。")
+                blocks.append(
+                    f"{title}\n社区快照 · {checked} UTC\n服务器范围和有效期以官方兑换页面为准。\n"
+                    + "\n\n".join(code_lines)
+                    + (f"\n来源：{source['url']}" if isinstance(source, dict) else "")
+                )
+                continue
             if row.get("online"):
                 checked = row["checkedAt"].replace("T", " ")[:16]
                 kind = "官网" if row["official"] else "社区索引"
@@ -1485,12 +1554,66 @@ class PlanetAssistantPlugin(Star):
             return
         action, _, query = body.partition(" ")
         action = action.casefold()
+        if action == "兑换码":
+            code_record = next(
+                (row for row in self._live.records() if row.get("codes") is not None),
+                None,
+            )
+            codes = self._live.codex_records("codes")
+            online = bool(codes) or code_record is not None
+            if not codes and not online:
+                codes = _records(self._dataset("codes.json"))
+            if query:
+                codes = self._search(
+                    codes,
+                    query,
+                    limit=20,
+                    search_fields=("reward", "scope", "note", "validUntil"),
+                )
+            code_error = self._live._codex_errors.get("codes")
+            if not codes:
+                text = (
+                    "在线兑换码暂不可用，可在设置页查看刷新状态或手动重试。"
+                    if code_error
+                    else "在线兑换码正在刷新，请稍后再试。"
+                    if self._live.refreshing
+                    else "暂无兑换码资料，可在设置页手动刷新在线快照。"
+                )
+            elif online and code_record:
+                filtered_record = {
+                    **code_record,
+                    "name": "星布谷地兑换码",
+                    "codes": codes,
+                }
+                text = self._render_records("兑换码", [filtered_record])
+            else:
+                text = self._render_records("兑换码", codes)
+            yield await self._reply(
+                event,
+                text,
+                "兑换码",
+                records=(),
+                button=(
+                    ReplyButton(
+                        "官方兑换页",
+                        "https://planet.hoyoverse.com/zh-cn/redeem",
+                        url=True,
+                    ),
+                ),
+            )
+            return
         if not action or action in {"帮助", "help", "菜单"}:
             yield await self._reply(
                 event,
                 self._help_text(event),
                 action,
-                button=ReplyButton("鱼类清单", "列表 鱼类"),
+                button=(
+                    ReplyButton("查图鉴", "图鉴 树胶"),
+                    ReplyButton("查菜谱", "菜谱 清炖草鱼汤"),
+                    ReplyButton("查花卉", "花卉 白冰凌花"),
+                    ReplyButton("查友邻", "友邻 云果"),
+                    ReplyButton("鱼类清单", "列表 鱼类"),
+                ),
             )
             return
         if action in {"列表", "清单"}:
@@ -1753,6 +1876,77 @@ class PlanetAssistantPlugin(Star):
         dataset = self._find_dataset(action)
         if dataset:
             title, filename, rows = dataset
+            live_key = {
+                "recipes.json": "recipes",
+                "neighbors.json": "neighbors",
+                "flowers.json": "flowers",
+                "island-maps.json": "starsea",
+            }.get(filename)
+            if live_key:
+                live = self._live.codex_records(live_key)
+                if live_key == "starsea":
+                    live = _starsea_records(live)
+                rows = _merge_records(live, rows)
+                if filename == "recipes.json":
+                    remote_by_id = {
+                        row.get("id"): row for row in live if row.get("id") is not None
+                    }
+                    rows = [
+                        {
+                            **row,
+                            **{
+                                key: value
+                                for key, value in remote_by_id.get(
+                                    row.get("id"), {}
+                                ).items()
+                                if key not in {"name", "ingredients", "source"}
+                                and (key not in row or row[key] in (None, "", [], {}))
+                            },
+                        }
+                        for row in rows
+                    ]
+            if filename == "redeem-codes.json":
+                live = self._live.codex_records("codes")
+                rows = live or _records(self._dataset("codes.json"))
+                if not rows:
+                    yield await self._reply(
+                        event,
+                        "在线兑换码还没有可用快照，可在设置页刷新后再试。",
+                        action,
+                    )
+                    return
+                matches = (
+                    self._search(
+                        rows,
+                        query,
+                        limit=12,
+                        exact=exact_mode,
+                        search_fields=("reward", "scope", "note", "validUntil"),
+                    )
+                    if query
+                    else rows[:12]
+                )
+                text = self._render_records(
+                    query or "兑换码", matches, exact=exact_mode
+                )
+                text = (
+                    "社区在线兑换码快照；服务器与有效期请以官方兑换页面为准。\n\n"
+                    + text
+                )
+                yield await self._reply(
+                    event,
+                    text,
+                    action,
+                    records=tuple(matches[:5]),
+                    button=(
+                        ReplyButton(
+                            "官方兑换页",
+                            "https://planet.hoyoverse.com/zh-cn/redeem",
+                            url=True,
+                        ),
+                    ),
+                )
+                return
             if filename == "recipes.json" and query.strip().casefold() in {
                 "随机",
                 "random",
@@ -1862,6 +2056,7 @@ class PlanetAssistantPlugin(Star):
     if callable(getattr(filter, "button_action", None)):
 
         @filter.button_action(QUERY_BUTTON_ID)
+        @filter.button_action("planet_assistant.help")
         async def on_query_button(self, event: AstrMessageEvent):
             interaction = event.get_button_interaction()
             if not interaction or not getattr(interaction, "callback_data", None):
@@ -1869,10 +2064,8 @@ class PlanetAssistantPlugin(Star):
             body = interaction.data
             if not isinstance(body, str) or len(body) > 120 or body != _normalize(body):
                 return
-            action, _, query = body.partition(" ")
-            if body != "列表 鱼类" and not (
-                action in DATASET_MAP and query.startswith("精确 ")
-            ):
+            action, _, _ = body.partition(" ")
+            if action not in DIRECT_ACTIONS.values() and action not in DATASET_MAP:
                 return
             async for result in self._dispatch(event, body):
                 if result is not None:
