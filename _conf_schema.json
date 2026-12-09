@@ -16,28 +16,39 @@
     "options": [
       "text",
       "image",
-      "markdown"
+      "markdown",
+      "hybrid"
     ],
     "labels": [
       "文字",
       "图片",
-      "Markdown"
+      "Markdown",
+      "混合（单条消息）"
     ],
     "subtitles": [
       "文字为主，命中本地素材时可附图",
       "使用下方场景背景图生成图片",
-      "QQ 官方在支持时显示 Markdown、图片和按钮"
+      "QQ 官方支持时显示 Markdown、图片和按钮",
+      "图片优先；可复制内容和快捷按钮与图卡合并在同一条消息"
     ]
+  },
+  "image_reference_mode": {
+    "type": "string",
+    "description": "聊天图片引用方式",
+    "default": "url",
+    "options": ["url", "base64"],
+    "labels": ["URL", "Base64"],
+    "hint": "URL 使用自有资源仓库的公开图片地址，发送更快；Base64 将图片数据内嵌到 Markdown，适用于不支持远程图片地址的平台。"
   },
   "scene_backgrounds": {
     "type": "dict",
     "description": "各场景图片背景",
     "default": {
-      "图鉴与资料": "resources/backgrounds/catalog.jpg",
-      "作物与菜市": "resources/backgrounds/market-shop.jpg",
-      "星屿与探索": "resources/backgrounds/island.jpg",
-      "生物与图鉴": "resources/backgrounds/creatures.jpg",
-      "攻略": "resources/backgrounds/guide.jpg"
+      "图鉴与资料": "resources/backgrounds/catalog.webp",
+      "作物与菜市": "resources/backgrounds/market-shop.webp",
+      "星屿与探索": "resources/backgrounds/island.webp",
+      "生物与图鉴": "resources/backgrounds/creatures.webp",
+      "攻略": "resources/backgrounds/guide.webp"
     },
     "hint": "可在扩展功能中的星布谷地助手页面预览背景；也可填写项目内图片路径，空值使用纯色背景。",
     "obvious_hint": true,
@@ -45,7 +56,7 @@
       "图鉴与资料": {
         "type": "string",
         "description": "场景名称",
-        "default": "resources/backgrounds/catalog.jpg"
+        "default": "resources/backgrounds/catalog.webp"
       }
     }
   },

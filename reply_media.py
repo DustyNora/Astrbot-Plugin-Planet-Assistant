@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-import asyncio
-import hashlib
+import base64
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from time import monotonic
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
-import aiohttp
-from astrbot.api import logger
 from astrbot.api.event import filter
 
 from .rendering import BACKGROUND_MIME_TYPES
@@ -20,11 +16,15 @@ from .rendering import BACKGROUND_MIME_TYPES
 QQ_PLATFORMS = {"qq_official", "qq_official_webhook"}
 QUERY_BUTTON_ID = "planet_assistant.query"
 MAX_QQ_ATTACHMENTS = 3
-MAX_REPLY_IMAGES = 8
+MAX_REPLY_IMAGES = 5
 HASHED_ICON_URL = re.compile(r"/sha256/([a-f0-9]{64})\.png$")
 LOCAL_ICON = re.compile(r"[a-f0-9]{64}\.webp")
-QQ_IMAGE_URL = re.compile(r"qqbot-media://image/v1/[A-Za-z0-9_%~.\-]+={0,2}")
-_QQ_IMAGE_TTL = 89 * 86400
+QQ_IMAGE_URL = re.compile(r"https?://[^\s<>\"']+")
+ASSET_REPOSITORY = "DustyNora/planet-assistant-assets"
+ASSET_REVISION = "c572ad042198748400dc5b81c09e669274754705"
+ASSET_BASE_URL = (
+    f"https://raw.githubusercontent.com/{ASSET_REPOSITORY}/{ASSET_REVISION}/resources"
+)
 
 
 @dataclass(frozen=True)
@@ -96,6 +96,7 @@ def qq_button_row(button: ReplyButton | None, link: str):
                 id=QUERY_BUTTON_ID,
                 label=button.label,
                 action=Button.CallbackAction(data=button.query),
+                style=Button.Style.PRIMARY,
             )
         )
     if link:
@@ -106,106 +107,49 @@ def qq_button_row(button: ReplyButton | None, link: str):
                 action=Button.UrlAction(url=link),
             )
         )
-    return ActionRow(buttons=buttons, action_timeout=3600) if buttons else None
+    return (
+        ActionRow(
+            buttons=buttons, action_timeout=3600, fallback_text="请使用文字指令。"
+        )
+        if buttons
+        else None
+    )
 
 
-class QQMarkdownImages:
-    """Cache references to QQ's bot-scoped uploads of bundled images."""
+def _asset_url(path: Path, resources: Path, base_url: str) -> str:
+    relative = path.resolve().relative_to(resources)
+    safe_path = "/".join(quote(part, safe="-._~") for part in relative.parts)
+    return f"{base_url}/{safe_path}"
 
-    def __init__(self):
-        self._lock = asyncio.Lock()
-        self._urls: dict[tuple[str, str], tuple[str, float]] = {}
-        self._retry_after: dict[str, float] = {}
 
-    async def references(
-        self, event, images: tuple[ReplyImage, ...]
-    ) -> dict[Path, str]:
-        api = getattr(getattr(event, "bot", None), "api", None)
-        http = getattr(api, "_http", None)
-        if not images or not callable(getattr(http, "request", None)):
-            return {}
-        try:
-            from botpy.http import Route
-        except ImportError:
-            return {}
+class AssetLinker:
+    """Resolve images as Base64 or URLs from this project's public asset repository."""
 
-        class MediaRoute(Route):
-            DOMAIN = "api.bot.qq.com"
+    def __init__(self, resources: Path, mode: str = "url"):
+        self.resources = resources.resolve()
+        self.base_url = ASSET_BASE_URL
+        self.mode = mode
 
-        get_bot_id = getattr(event, "get_self_id", None)
-        bot_id = str(get_bot_id() or "") if callable(get_bot_id) else ""
-        if not bot_id:
-            return {}
+    def references(self, event, images: tuple[ReplyImage, ...]) -> dict[Path, str]:
         references = {}
-        try:
-            async with asyncio.timeout(10):
-                async with self._lock:
-                    for picture in images[:5]:
-                        key = bot_id, str(picture.path)
-                        if (cached := self._urls.get(key)) and monotonic() < cached[1]:
-                            references[picture.path] = cached[0]
-                        elif monotonic() >= self._retry_after.get(bot_id, 0):
-                            try:
-                                url = await self._upload(http, MediaRoute, picture.path)
-                            except Exception as exc:  # noqa: BLE001 - SDK errors vary by version.
-                                self._retry_after[bot_id] = monotonic() + 60
-                                logger.warning(
-                                    "Planet Assistant QQ media upload failed: %s",
-                                    type(exc).__name__,
-                                )
-                                continue
-                            if url:
-                                self._urls[key] = (url, monotonic() + _QQ_IMAGE_TTL)
-                                references[picture.path] = url
-        except TimeoutError:
-            self._retry_after[bot_id] = monotonic() + 60
+        for picture in images[:5]:
+            if self.mode == "base64":
+                mime = BACKGROUND_MIME_TYPES.get(picture.path.suffix.lower())
+                if not mime:
+                    continue
+                try:
+                    raw = picture.path.read_bytes()
+                except OSError:
+                    continue
+                if len(raw) > 1024 * 1024:
+                    continue
+                encoded = base64.b64encode(raw).decode("ascii")
+                references[picture.path] = f"data:{mime};base64,{encoded}"
+                continue
+            try:
+                references[picture.path] = _asset_url(
+                    picture.path, self.resources, self.base_url
+                )
+            except (OSError, ValueError):
+                continue
         return references
-
-    @staticmethod
-    async def _upload(request, route, path: Path) -> str:
-        with path.open("rb") as file:
-            data = file.read(10 * 1024 * 1024 + 1)
-        mime = BACKGROUND_MIME_TYPES.get(path.suffix.lower())
-        if not mime or not data or len(data) > 10 * 1024 * 1024:
-            return ""
-        md5 = hashlib.md5(data, usedforsecurity=False).hexdigest()
-        prepared = await request.request(
-            route("POST", "/v2/media-images/prepare"),
-            json={
-                "file_name": path.name,
-                "file_size": len(data),
-                "content_type": mime,
-                "md5": md5,
-                "sha1": hashlib.sha1(data, usedforsecurity=False).hexdigest(),
-            },
-        )
-        url = prepared["presigned_url"]
-        upload = urlsplit(url)
-        if (
-            upload.scheme != "https"
-            or not (upload.hostname or "").endswith(".myqcloud.com")
-            or upload.username is not None
-            or upload.password is not None
-            or upload.port not in (443, None)
-        ):
-            raise ValueError("Invalid QQ media upload URL")
-        async with (
-            aiohttp.ClientSession() as session,
-            session.put(
-                url, data=data, headers={"Content-Type": mime}, allow_redirects=False
-            ) as response,
-        ):
-            if not 200 <= response.status < 300:
-                raise ValueError("QQ media upload failed")
-            if response.headers.get("ETag", "").strip('"').lower() != md5:
-                raise ValueError("QQ media upload checksum mismatch")
-        completed = await request.request(
-            route("POST", "/v2/media-images/complete"),
-            json={"upload_id": prepared["upload_id"], "md5": md5},
-        )
-        reference = completed.get("url", "")
-        return (
-            reference
-            if isinstance(reference, str) and QQ_IMAGE_URL.fullmatch(reference)
-            else ""
-        )

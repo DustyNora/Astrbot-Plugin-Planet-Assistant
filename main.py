@@ -8,8 +8,7 @@ import json
 import random
 import re
 import unicodedata
-from collections.abc import Iterator, Sequence
-from itertools import islice
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +24,6 @@ from .ai_search import (
     chat_models,
 )
 from .api_client import PlanetApiClient, PlanetApiError
-from .codex import CATEGORIES, Codex
 from .community import query_prices, query_rankings, query_shop
 from .cooking import CookingData, index_recipes, ingredient_tags
 from .live_reference import (
@@ -48,20 +46,18 @@ from .presentation import join_reply, record_lines
 from .rendering import (
     BACKGROUND_MIME_TYPES,
     DEFAULT_BACKGROUNDS,
-    IMAGE_VIEWPORT_HEIGHT,
     IMAGE_WIDTH,
     SCENES,
     background_file,
-    image_data_url,
     image_document,
+    image_viewport_height,
     markdown_text,
 )
 from .reply_media import (
-    MAX_QQ_ATTACHMENTS,
     MAX_REPLY_IMAGES,
     QQ_PLATFORMS,
     QUERY_BUTTON_ID,
-    QQMarkdownImages,
+    AssetLinker,
     ReplyButton,
     ReplyImage,
     load_icon_manifest,
@@ -334,6 +330,32 @@ def _full_data_rows(filename: str) -> list[dict[str, Any]]:
     return _records(value)
 
 
+COPYABLE_LABELS = re.compile(r"星空码|兑换码|\bcode\b", re.IGNORECASE)
+
+
+def _has_copyable_code(text: str) -> bool:
+    return any(
+        COPYABLE_LABELS.search(line)
+        and re.search(
+            r"(?:星空码|兑换码|code)\s*[:：]?\s*[A-Za-z0-9_-]+", line, re.IGNORECASE
+        )
+        for line in text.splitlines()
+    )
+
+
+def _hybrid_text(text: str) -> str:
+    """Keep only values users benefit from copying below the image card."""
+    lines = []
+    for line in text.splitlines():
+        if (
+            "：" in line
+            and COPYABLE_LABELS.search(line.split("：", 1)[0])
+            or re.search(r"(?:星空码|兑换码)\s*[A-Za-z0-9_-]+", line)
+        ):
+            lines.append(line.strip())
+    return "\n".join(lines)
+
+
 class PlanetAssistantPlugin(Star):
     """AstrBot-native migration of the original Planet Assistant."""
 
@@ -343,9 +365,15 @@ class PlanetAssistantPlugin(Star):
         self._datasets: dict[tuple[str, bool], Any] = {}
         self._cooking: CookingData | None = None
         self._icons = load_icon_manifest(PLUGIN_ROOT / "resources")
-        self._qq_images = QQMarkdownImages()
-        self._codex = Codex(self._find_dataset, _record_name, self._record_icon)
-        self._codex_lock = asyncio.Lock()
+        self._image_reference_mode = (
+            config.get("image_reference_mode", "url") if config else "url"
+        )
+        if self._image_reference_mode not in {"url", "base64"}:
+            self._image_reference_mode = "url"
+        self._qq_images = AssetLinker(
+            PLUGIN_ROOT / "resources", self._image_reference_mode
+        )
+        self._ai_search_lock = asyncio.Lock()
         self._api = PlanetApiClient()
         selected = (config or {}).get(MODEL_KEY, "")
         self._ai_model = selected.strip() if isinstance(selected, str) else ""
@@ -390,6 +418,7 @@ class PlanetAssistantPlugin(Star):
         self._plugin_data = {
             "enabled_group_ids": sorted(self._enabled_group_ids),
             "reply_mode": self._reply_mode,
+            "image_reference_mode": self._image_reference_mode,
             MODEL_KEY: self._ai_model,
             "reply_group_modes": self._reply_groups,
             "reply_command_modes": self._reply_commands,
@@ -448,13 +477,6 @@ class PlanetAssistantPlugin(Star):
             ["GET"],
             "读取场景背景预览",
         )
-        register(
-            f"/{PLUGIN_NAME}/guide-media/<key>",
-            self._get_guide_media,
-            ["GET"],
-            "读取攻略封面或图文卡",
-        )
-        register(f"/{PLUGIN_NAME}/codex", self._get_codex, ["GET"], "浏览本地图鉴")
         self._web_api_registered = True
 
     async def _get_background(self, scene: str):
@@ -494,33 +516,17 @@ class PlanetAssistantPlugin(Star):
         return _records(self._dataset("taptap-reference.json"), "items")
 
     def _community_source_records(self) -> list[dict[str, Any]]:
-        """Return all user-facing community source entries."""
+        """Return source entries used by chat queries and evidence retrieval."""
         return self._source_records() + _records(
             self._dataset("wiki-reference.json"), "items"
         )
 
     @staticmethod
     def _guide_card_path(key: str) -> Path | None:
-        if re.fullmatch(r"[a-z0-9-]{1,48}", key):
-            return PLUGIN_ROOT / "resources" / "guide-cards" / f"{key}.png"
-        return None
-
-    async def _get_guide_media(self, key: str):
-        from astrbot.api.web import error_response, json_response
-
-        path = {
-            "brand": BRAND_ICON,
-            "cover": PLUGIN_ROOT / DEFAULT_BACKGROUNDS["星屿与探索"],
-        }.get(key)
-        if path is None and any(
-            row.get("card") == key
-            for row in (*self._poster_records(), *self._community_source_records())
-        ):
-            path = self._guide_card_path(key)
-        url = image_data_url(path)
-        if not url:
-            return error_response("图片文件不可用", status_code=404)
-        return json_response({"image_url": url})
+        if not re.fullmatch(r"[a-z0-9-]{1,48}", key):
+            return None
+        path = PLUGIN_ROOT / "resources" / "guide-cards" / f"{key}.webp"
+        return path if path.is_file() else None
 
     async def _get_settings(self):
         from astrbot.api.web import json_response
@@ -528,30 +534,12 @@ class PlanetAssistantPlugin(Star):
         return json_response(
             {
                 **self._plugin_data,
-                "game_reference": {"items": self._poster_records()},
                 "reply_options": reply_options(),
                 "ai_models": chat_models(self.context),
                 "ai_provider_id": self._ai_model,
-                "community_sources": self._community_source_records(),
                 "live_reference": self._live.status(),
             }
         )
-
-    async def _get_codex(self):
-        from astrbot.api.web import error_response, json_response, request
-
-        category = request.query.get("category", "all")
-        query = request.query.get("q", "").strip()
-        page = request.query.get("page", "1")
-        if category not in CATEGORIES or len(query) > 80:
-            return error_response("图鉴分类或关键词无效", status_code=400)
-        if not re.fullmatch(r"[1-9][0-9]{0,3}", page):
-            return error_response("图鉴页码无效", status_code=400)
-        async with self._codex_lock:
-            data = await asyncio.to_thread(
-                self._codex.browse, category, query, int(page)
-            )
-        return json_response(data)
 
     async def _get_live_status(self):
         from astrbot.api.web import json_response
@@ -582,6 +570,11 @@ class PlanetAssistantPlugin(Star):
         mode = payload.get("reply_mode", self._reply_mode)
         if mode not in MODES:
             return error_response("不支持的回复方式", status_code=400)
+        image_reference_mode = payload.get(
+            "image_reference_mode", self._image_reference_mode
+        )
+        if image_reference_mode not in {"url", "base64"}:
+            return error_response("图片引用方式只能是 URL 或 Base64", status_code=400)
         try:
             reply_groups = clean_overrides(
                 payload.get("reply_group_modes", self._reply_groups),
@@ -638,6 +631,7 @@ class PlanetAssistantPlugin(Star):
         settings = {
             "enabled_group_ids": sorted(groups),
             "reply_mode": mode,
+            "image_reference_mode": image_reference_mode,
             MODEL_KEY: ai_model,
             "reply_group_modes": reply_groups,
             "reply_command_modes": reply_commands,
@@ -665,6 +659,8 @@ class PlanetAssistantPlugin(Star):
             return error_response("保存设置失败，设置未更改", status_code=500)
         self._enabled_group_ids = groups
         self._reply_mode = mode
+        self._image_reference_mode = image_reference_mode
+        self._qq_images.mode = image_reference_mode
         self._ai_model = ai_model
         self._reply_groups = reply_groups
         self._reply_commands = reply_commands
@@ -742,9 +738,10 @@ class PlanetAssistantPlugin(Star):
         button: ReplyButton | None = None,
         ai: bool = False,
     ):
+        """Build one result chain; never send a second message as an image fallback."""
         lines = set(text.splitlines())
         market_items = ONLINE_ACTIONS.get(action) is query_shop
-        names = []
+        names: list[str] = []
         pictures: dict[Path, ReplyImage] = {}
         picture_anchors: dict[Path, str] = {}
         for record in records:
@@ -755,156 +752,185 @@ class PlanetAssistantPlugin(Star):
             if not title or not (ai or listed or title in lines):
                 continue
             names.append(title)
-            anchor = self._output_title(text, action) if ai or market_items else title
+            anchor = self._output_title(text, action, records=records, ai=ai)
             for image_title, path in self._related_record_images(record):
                 if path not in pictures and len(pictures) < MAX_REPLY_IMAGES:
                     pictures[path] = ReplyImage(image_title, path)
-                    picture_anchors[path] = anchor
+                    picture_anchors[path] = anchor if ai or market_items else title
             for path in self._record_images(record):
                 if path.parent.name == "guide-cards" and path not in pictures:
                     if len(pictures) >= MAX_REPLY_IMAGES:
                         break
                     pictures[path] = ReplyImage(title, path)
-                    picture_anchors[path] = anchor
+                    picture_anchors[path] = anchor if ai or market_items else title
         images = tuple(pictures.values())
         mode = resolve_mode(
             action, self._reply_mode, self._reply_groups, self._reply_commands
         )
         qq = event.get_platform_name() in QQ_PLATFORMS
-        if mode == "image":
-            scene = SCENES.get(action, "图鉴与资料")
-            try:
-                background = background_file(
-                    PLUGIN_ROOT, self._scene_backgrounds, scene
-                )
-                url = await self.html_render(
-                    image_document(
-                        self._output_title(text, action),
-                        text,
-                        background,
-                        branding=BRAND_ICON,
-                        cover=COVER_ART
-                        if not images
-                        and len(records) == 1
-                        and records[0].get("posterSteps")
-                        else None,
-                        pictures=tuple((image.title, image.path) for image in images),
-                    ),
-                    {},
-                    options={
-                        "type": "png",
-                        "scale": "device",
-                        "device_scale_factor_level": "ultra",
-                        "viewport_width": IMAGE_WIDTH,
-                        "viewport_height": IMAGE_VIEWPORT_HEIGHT,
-                        "full_page": True,
-                    },
-                )
-                return event.image_result(url)
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("Planet Assistant image render failed: %s", exc)
 
-        plain = event.plain_result(text)
-        send = getattr(event, "send", None)
-        if qq and callable(set_markdown := getattr(plain, "use_markdown", None)):
-            set_markdown(False)
-        if mode == "markdown" and qq:
-            result = event.make_result()
-            if callable(getattr(result, "use_markdown", None)):
-                link = ""
-                for record in records:
-                    source = record.get("source")
-                    link = source_link(record.get("reference")) or source_link(
-                        source.get("url") if isinstance(source, dict) else None
-                    )
-                    if link:
-                        break
-                references = await self._qq_images.references(event, images)
-                inline = {}
-                title_line = self._output_title(text, action)
-                for picture in images:
-                    if url := references.get(picture.path):
-                        anchor = picture_anchors.get(
-                            picture.path,
-                            title_line if ai or market_items else picture.title,
-                        )
-                        inline.setdefault(anchor, []).append(
-                            (picture.title, url, picture.path.suffix == ".webp")
-                        )
-                result.message(
-                    markdown_text(
+        async def render_card():
+            scene = SCENES.get(action, "图鉴与资料")
+            background = background_file(PLUGIN_ROOT, self._scene_backgrounds, scene)
+            title = self._output_title(text, action, records=records, ai=ai)
+            cover = (
+                COVER_ART
+                if not images and len(records) == 1 and records[0].get("posterSteps")
+                else None
+            )
+            return await self.html_render(
+                image_document(
+                    title,
+                    text,
+                    background,
+                    branding=BRAND_ICON,
+                    cover=cover,
+                    pictures=tuple((image.title, image.path) for image in images),
+                ),
+                {},
+                options={
+                    "type": "png",
+                    "scale": "css",
+                    "viewport_width": IMAGE_WIDTH,
+                    "viewport_height": image_viewport_height(
                         text,
-                        headings=(title_line,)
-                        if ai or market_items or not names
-                        else names,
-                        images=inline,
-                    )
-                ).use_markdown(True)
+                        len(images),
+                        cover=bool(cover),
+                        landscape=len(text) > 600,
+                    ),
+                    "full_page": True,
+                },
+            )
+
+        # Image mode is one generated image. Hybrid uses the same card on
+        # non-QQ platforms, then appends only useful copyable text.
+        if mode == "image" or (mode == "hybrid" and not qq):
+            try:
+                rendered = await render_card()
+                if mode == "image":
+                    return event.image_result(rendered)
+                result = event.make_result()
+                if callable(url_image := getattr(result, "url_image", None)):
+                    url_image(rendered)
+                else:
+                    result.file_image(rendered)
+                if copy_text := _hybrid_text(text):
+                    result.message(copy_text)
+                if button and (row := qq_button_row(button, "")):
+                    result.chain.append(row)
                 if callable(disable_t2i := getattr(result, "use_t2i", None)):
                     disable_t2i(False)
-                if row := qq_button_row(button, link):
-                    result.chain.append(row)
-                if callable(send):
-                    # A separate image component changes QQ's Markdown message type.
-                    # Send this chain intact, then attach images that QQ could not embed.
-                    try:
-                        await send(result)
-                    except Exception as exc:  # noqa: BLE001 - adapters expose different send errors.
-                        logger.warning(
-                            "Planet Assistant QQ Markdown send failed: %s",
-                            type(exc).__name__,
-                        )
-                    else:
-                        await self._send_qq_attachments(
-                            event,
-                            (image for image in images if image.path not in references),
-                        )
-                        return None
-                else:
-                    return result
-
-        if qq and images and callable(send):
-            # Keep the text independent of uploads so an unsupported image cannot
-            # cause the adapter to drop the actual answer.
-            try:
-                await send(plain)
-            except Exception as exc:  # noqa: BLE001 - let the host handle the text-only result.
+                return result
+            except Exception as exc:  # noqa: BLE001 - preserve the textual answer.
                 logger.warning(
-                    "Planet Assistant QQ text send failed: %s", type(exc).__name__
+                    "Planet Assistant image render failed: %s", type(exc).__name__
                 )
-                return plain
-            await self._send_qq_attachments(event, iter(images))
-            return None
+                if mode == "image":
+                    return event.plain_result(text)
 
+        # QQ Official accepts one Markdown payload with inline images and a
+        # keyboard. Returning the result lets AstrBot send it exactly once.
+        if mode in {"markdown", "hybrid"} and qq:
+            result = event.make_result()
+            link = ""
+            for record in records:
+                source = record.get("source")
+                link = source_link(record.get("reference")) or source_link(
+                    source.get("url") if isinstance(source, dict) else None
+                )
+                if link:
+                    break
+            references = self._qq_images.references(event, images)
+            inline: dict[str, list[tuple[str, str, bool]]] = {}
+            title_line = self._output_title(text, action, records=records, ai=ai)
+            for picture in images:
+                if url := references.get(picture.path):
+                    anchor = picture_anchors.get(
+                        picture.path,
+                        title_line if ai or market_items else picture.title,
+                    )
+                    inline.setdefault(anchor, []).append(
+                        (picture.title, url, picture.path.suffix == ".webp")
+                    )
+            headings = (title_line,)
+            if mode == "hybrid":
+                headings = tuple(dict.fromkeys((title_line, *names)))
+            elif names and not (ai or market_items):
+                headings = tuple(names)
+            formatted = markdown_text(
+                text,
+                headings=headings,
+                images=inline,
+                include_copyable=mode == "hybrid",
+                copyable=mode == "hybrid" and _has_copyable_code(text),
+            )
+            result.message(formatted).use_markdown(True)
+            if callable(disable_t2i := getattr(result, "use_t2i", None)):
+                disable_t2i(False)
+            if row := qq_button_row(button, link):
+                result.chain.append(row)
+            return result
+
+        # Markdown is a QQ-specific presentation. Other platforms keep one
+        # result and use their normal text/image components.
+        if mode == "markdown" and not qq:
+            result = event.make_result()
+            for image in images[:MAX_REPLY_IMAGES]:
+                result.file_image(str(image.path))
+            result.message(text)
+            if button and (row := qq_button_row(button, "")):
+                result.chain.append(row)
+            if images and callable(disable_t2i := getattr(result, "use_t2i", None)):
+                disable_t2i(False)
+            return result
+
+        plain = event.plain_result(text)
         if callable(file_image := getattr(plain, "file_image", None)):
-            limit = MAX_QQ_ATTACHMENTS if qq else 5
-            for image in images[:limit]:
+            for image in images[:MAX_REPLY_IMAGES]:
                 file_image(str(image.path))
             if images and callable(disable_t2i := getattr(plain, "use_t2i", None)):
                 disable_t2i(False)
         return plain
 
-    @staticmethod
-    async def _send_qq_attachments(
-        event: AstrMessageEvent, images: Iterator[ReplyImage]
-    ):
-        for image in islice(images, MAX_QQ_ATTACHMENTS):
-            try:
-                await event.send(event.image_result(str(image.path)))
-            except Exception as exc:  # noqa: BLE001 - optional images must not block the reply.
-                logger.warning(
-                    "Planet Assistant QQ attachment failed: %s", type(exc).__name__
-                )
-
     async def _reply_text_for_empty_mode(
         self, event: AstrMessageEvent, text: str, action: str
     ):
+        """Return a single textual result for commands without a query."""
         return event.plain_result(text)
 
     @staticmethod
-    def _output_title(text: str, action: str) -> str:
-        lines = text.splitlines()
-        return (lines[0].strip() if lines else "")[:80] or action
+    def _output_title(
+        text: str,
+        action: str,
+        *,
+        records: Sequence[dict[str, Any]] = (),
+        ai: bool = False,
+    ) -> str:
+        if records:
+            return _record_name(records[0]) or ("AI 搜问结果" if ai else action)
+        for line in text.splitlines():
+            candidate = line.strip()
+            if not candidate or candidate in {"任务", "材料", "注意", "每日必做"}:
+                continue
+            if re.match(
+                r"^(?:来源|资料来源|核对日期|适用版本|原文|社区参考帖)\s*[：:]",
+                candidate,
+            ):
+                continue
+            if "：" in candidate:
+                label, value = candidate.split("：", 1)
+                if label in {
+                    "好友投稿",
+                    "本地资料",
+                    "社区资料",
+                    "图鉴搜索",
+                    "查询结果",
+                }:
+                    candidate = value.strip()
+            candidate = re.sub(r"^(?:[0-9]+[.、)]\s*)+", "", candidate)
+            if candidate:
+                return candidate[:60]
+        return action or "查询结果"
 
     @staticmethod
     def _group_allowed(event: AstrMessageEvent, group_ids: set[str]) -> bool:
@@ -1512,7 +1538,7 @@ class PlanetAssistantPlugin(Star):
             evidence = []
 
             async def retrieve(question, terms):
-                async with self._codex_lock:
+                async with self._ai_search_lock:
                     local = await asyncio.to_thread(self._ai_evidence, question, terms)
                     known_names = self._market_catalog_names()
                 needle = _compact_search(question)
@@ -1732,10 +1758,14 @@ class PlanetAssistantPlugin(Star):
                 "random",
                 "来一道",
             }:
+                # Miracle Feast entries describe generated outcomes rather than
+                # recipes the player can choose and cook directly.
                 eligible = [
                     row
                     for row in rows
-                    if _record_name(row) and isinstance(row.get("ingredients"), list)
+                    if _record_name(row)
+                    and isinstance(row.get("ingredients"), list)
+                    and row.get("cooker")
                 ]
                 if not eligible:
                     yield await self._reply_text_for_empty_mode(

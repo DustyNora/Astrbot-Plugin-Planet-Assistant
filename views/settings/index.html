@@ -4,25 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f8f4e3">
-  <title>星布谷地助手 · 种星小站</title>
+  <title>星布谷地助手 · 管理控制台</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <header class="masthead" id="hero">
-    <img id="hero-art" alt="" hidden>
     <div class="shell hero-copy">
-      <div class="wordmark"><img id="brand" alt="" width="32" height="32" hidden><span>种星小站</span></div>
+      <div class="wordmark"><span>管理控制台</span></div>
       <h1>星布谷地助手</h1>
-      <p>从查图鉴到找攻略，把种星日常收进一本手帐。</p>
-      <span class="hero-sticker" aria-hidden="true">✦ 种星手帐</span>
+      <p>管理聊天回复、在线资料刷新与图片背景。</p>
+      <span class="hero-sticker" aria-hidden="true">✦ 插件设置</span>
     </div>
   </header>
-  <nav class="navigation" aria-label="小站导航">
-    <div class="shell tabs" role="tablist" aria-label="小站页面">
-      <button id="tab-guides" type="button" role="tab" aria-selected="true" aria-controls="guide-library">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7v14M3 18V5a1 1 0 0 1 1-1h3a6 6 0 0 1 5 3 6 6 0 0 1 5-3h3a1 1 0 0 1 1 1v13h-4a6 6 0 0 0-5 3 6 6 0 0 0-5-3Z"/></svg><span>手帐</span>
-      </button>
-      <button id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="settings" tabindex="-1">
+  <nav class="navigation" aria-label="控制台导航">
+    <div class="shell tabs" role="tablist" aria-label="控制台页面">
+      <button id="tab-settings" type="button" role="tab" aria-selected="true" aria-controls="settings">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.4-3.7A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 12h.01M12.5 12h.01M16.5 12h.01"/></svg><span>聊天设置</span>
       </button>
       <button id="tab-backgrounds" type="button" role="tab" aria-selected="false" aria-controls="background-section" tabindex="-1">
@@ -31,50 +27,7 @@
     </div>
   </nav>
   <main class="shell">
-    <section id="guide-library" role="tabpanel" aria-labelledby="tab-guides" tabindex="0">
-      <div class="section-heading"><h2>种星手帐</h2><span id="guide-count" class="section-meta"></span></div>
-      <div class="library-switch" role="group" aria-label="手帐内容">
-        <button id="library-notes" type="button" aria-pressed="true" aria-controls="guide-content">种星小抄</button>
-        <button id="library-codex" type="button" aria-pressed="false" aria-controls="codex-section">图鉴速查</button>
-        <button id="library-sources" type="button" aria-pressed="false" aria-controls="guide-content">社区来源</button>
-      </div>
-      <div id="guide-content">
-        <p class="section-meta library-note" id="library-note">按主题找玩法、开荒手记和限时公告。</p>
-        <div class="searchbox">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-          <input id="guide-search" type="search" aria-label="搜索攻略" placeholder="搜索鱼线变红、莫白、星锚…" maxlength="80" autocomplete="off">
-          <button class="icon-button" id="guide-clear" type="button" aria-label="清除搜索" title="清除搜索" hidden>
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>
-          </button>
-        </div>
-        <div class="category-tabs" id="guide-categories" role="group" aria-label="攻略分类"></div>
-        <p id="guide-status" class="section-meta guide-status" role="status">正在读取攻略…</p>
-        <div class="guide-grid" id="guide-results"></div>
-        <p class="empty-state" id="guide-empty" hidden>没有找到相近的攻略。试试缩短关键词，或切换分类。</p>
-      </div>
-      <section id="codex-section" aria-labelledby="library-codex" hidden>
-        <p class="section-meta library-note" id="codex-note">随包社区资料可能包含测试记录，以游戏当前版本为准。</p>
-        <div class="searchbox">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-          <input id="codex-search" type="search" aria-label="搜索图鉴" aria-describedby="codex-note" placeholder="搜名称、食材、出没地，例如：河流 全天" maxlength="80" autocomplete="off">
-          <button class="icon-button" id="codex-clear" type="button" aria-label="清除图鉴搜索" title="清除搜索" hidden>
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg>
-          </button>
-        </div>
-        <div id="codex-categories" class="codex-categories" role="group" aria-label="图鉴分类" hidden></div>
-        <p id="codex-status" class="section-meta guide-status" role="status" tabindex="-1"></p>
-        <div id="codex-results" class="guide-grid"></div>
-        <p id="codex-empty" class="empty-state" hidden>没有找到相近的条目。试试缩短关键词，或切换到「全部」。</p>
-        <button id="codex-retry" class="button-secondary" type="button" hidden>重新读取图鉴</button>
-        <nav id="codex-pages" class="codex-pages" aria-label="图鉴分页" hidden>
-          <button id="codex-prev" class="button-secondary" type="button">上一页</button>
-          <span id="codex-page" class="section-meta"></span>
-          <button id="codex-next" class="button-secondary" type="button">下一页</button>
-        </nav>
-      </section>
-    </section>
-
-    <section id="settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+    <section id="settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0">
       <div class="section-heading"><h2>聊天设置</h2></div>
       <div class="settings-layout">
         <fieldset id="reply-form" class="settings-group" disabled>
@@ -83,6 +36,7 @@
             <label class="mode-option"><input type="radio" name="reply-mode" value="text" checked><span><strong>文字</strong><small>文字为主，有对应图片时随结果展示</small></span></label>
             <label class="mode-option"><input type="radio" name="reply-mode" value="image"><span><strong>图片</strong><small>带主题背景的 PNG 图卡</small></span></label>
             <label class="mode-option"><input type="radio" name="reply-mode" value="markdown"><span><strong>Markdown</strong><small>QQ 官方支持时显示内嵌图片和按钮</small></span></label>
+            <label class="mode-option"><input type="radio" name="reply-mode" value="hybrid"><span><strong>混合（单条消息）</strong><small>图片优先；可复制内容和快捷按钮放在同一条消息</small></span></label>
           </div>
         </fieldset>
         <div class="settings-group scope">
@@ -98,6 +52,16 @@
         <legend>AI 搜问</legend>
         <label class="override-row" for="ai-model"><span>聊天模型</span><select id="ai-model"></select></label>
         <p class="section-meta">用 <code>/pp 问题</code> 搜问，可跟随当前会话，也可固定聊天模型。仅 AI 搜问使用此设置，不改变其他对话。</p>
+      </fieldset>
+      <fieldset class="settings-group overrides" disabled id="image-reference-form">
+        <legend>图片兼容性</legend>
+        <label class="override-row" for="image-reference-mode">
+          <span>图片引用方式</span>
+          <select id="image-reference-mode">
+            <option value="url">URL（默认，发送更快）</option>
+            <option value="base64">Base64（兼容不支持 URL 的平台）</option>
+          </select>
+        </label>
       </fieldset>
       <fieldset id="reply-overrides" class="settings-group overrides" disabled>
         <legend>分别设置回复方式</legend>

@@ -1,16 +1,11 @@
-import { codexView } from "./codex.js";
-import { guideLibrary } from "./planet.js";
-
 const bridge = window.AstrBotPluginView;
 const byId = (id) => document.getElementById(id);
-const codex = codexView(bridge);
-const library = guideLibrary(bridge, codex);
 const scenes = Object.entries({
-  "图鉴与资料": "catalog.jpg",
-  "作物与菜市": "market-shop.jpg",
-  "星屿与探索": "island.jpg",
-  "生物与图鉴": "creatures.jpg",
-  "攻略": "guide.jpg",
+  "图鉴与资料": "catalog.webp",
+  "作物与菜市": "market-shop.webp",
+  "星屿与探索": "island.webp",
+  "生物与图鉴": "creatures.webp",
+  "攻略": "guide.webp",
 });
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const modes = Array.from(document.querySelectorAll('input[name="reply-mode"]'));
@@ -33,8 +28,10 @@ let busy = false;
 const replyGroups = byId("reply-groups");
 const overrideForm = byId("reply-overrides");
 const aiModel = byId("ai-model");
+const imageReferenceMode = byId("image-reference-mode");
+const DEFAULT_ASSET_BASE_URL = "https://raw.githubusercontent.com/DustyNora/planet-assistant-assets/main";
 const aiForm = byId("ai-form");
-const formatLabels = {text: "文字", image: "图片", markdown: "Markdown"};
+const formatLabels = {text: "文字", image: "图片", markdown: "Markdown", hybrid: "混合（单条消息）"};
 let replyOptions = [];
 
 function selectedDefault() {
@@ -110,8 +107,8 @@ function activateTab(tab) {
     byId(entry.getAttribute("aria-controls")).hidden = !selected;
   }
   if (tab.id === "tab-backgrounds" && baseline) showScene();
-  if (window.scrollY > byId("hero").offsetHeight) {
-    window.scrollTo(0, byId("hero").offsetHeight);
+  if (window.scrollY > 180) {
+    window.scrollTo(0, 180);
   }
 }
 
@@ -262,6 +259,7 @@ function validMinutes() {
 function readForm() {
   return {
     reply_mode: selectedDefault(),
+    image_reference_mode: byId("image-reference-mode").value || "url",
     ai_provider_id: aiModel.value || "",
     reply_group_modes: readOverrides("group"),
     reply_command_modes: readOverrides("command"),
@@ -288,6 +286,7 @@ function syncControls() {
   byId("reply-form").disabled = locked;
   overrideForm.disabled = locked;
   aiForm.disabled = locked;
+  byId("image-reference-form").disabled = locked;
   liveForm.disabled = locked;
   liveMinutes.disabled = locked || liveMode() === "manual";
   liveButton.disabled = locked || refreshing;
@@ -375,10 +374,10 @@ async function load() {
     if (!bridge) throw Error("请从插件管理打开此设置页");
     await bridge.ready();
     const data = await bridge.apiGet("settings");
-    library.load(data.game_reference?.items, data.community_sources);
     const groupIds = data.enabled_group_ids || [];
     byId("groups").textContent = groupIds.length ? `已开放给 ${groupIds.length} 个群聊` : "所有群聊均可使用";
     for (const mode of modes) mode.checked = mode.value === (data.reply_mode || "text");
+    imageReferenceMode.value = data.image_reference_mode || "url";
     renderReplyGroups(data);
     aiModel.replaceChildren();
     aiModel.add(new Option("跟随当前会话", ""));
@@ -397,10 +396,8 @@ async function load() {
     for (const field of fields) field.setPath(data.scene_backgrounds?.[field.scene]);
     baseline = JSON.stringify(readForm());
     if (!byId("background-section").hidden) showScene();
-    void library.decorate();
     report("没有待保存的更改");
   } catch (error) {
-    library.failed();
     if (baseline === null) byId("groups").textContent = "暂时无法读取群聊范围";
     report(`读取失败：${error.message || error}`, true);
   } finally {
@@ -436,6 +433,7 @@ for (const mode of liveModes) mode.addEventListener("change", () => {
   changed();
 });
 aiModel.addEventListener("change", changed);
+imageReferenceMode.addEventListener("change", changed);
 liveMinutes.addEventListener("input", changed);
 liveButton.addEventListener("click", refreshLive);
 byId("tab-settings").addEventListener("click", pollLive);

@@ -131,7 +131,12 @@ def main():
         if row["name"] not in posts:
             continue
         card = make_card({**row, "postId": posts[row["name"]]}, fonts)
-        card.save(out / f"neighbor-{posts[row['name']]}.png", optimize=True)
+        card.save(
+            out / f"neighbor-{posts[row['name']]}.webp",
+            format="WEBP",
+            quality=80,
+            method=4,
+        )
         count += 1
     print(f"Built {count} original neighbor cards")
 

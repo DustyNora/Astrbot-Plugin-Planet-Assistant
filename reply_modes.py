@@ -1,6 +1,6 @@
 """Reply format hierarchy shared by dispatch and the settings view."""
 
-MODES = ("text", "image", "markdown")
+MODES = ("text", "image", "markdown", "hybrid")
 
 # (ID, label, commands with aliases). First name in each tuple is canonical.
 REPLY_GROUPS = (

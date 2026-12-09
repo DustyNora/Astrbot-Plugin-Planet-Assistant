@@ -14,11 +14,7 @@ AstrBot 插件，可在聊天中查询星布谷地的图鉴、作物、食谱和
 
 ## 安装
 
-可从 [GitHub Releases](https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant/releases) 下载 `astrbot_plugin_planet_assistant.zip`，也可克隆源码：
-
-```bash
-git clone --depth=1 https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant.git data/plugins/astrbot_plugin_planet_assistant
-```
+可从 [GitHub Releases](https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant/releases) 下载并安装 `astrbot_plugin_planet_assistant.zip`。
 
 需要 AstrBot `4.26` 或更新的 `4.x` 版本。若侧栏没有「星布谷地助手设置」，请先更新 AstrBot 与 WebUI，再重载插件。
 
@@ -27,7 +23,7 @@ git clone --depth=1 https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant
 ## 常用指令
 
 - `/Planet 帮助` 显示完整查询说明。默认模糊查会优先显示名称或别名完整命中的结果，再列出部分匹配；可用于同时找本名和变体。图鉴条目若有明确用途也会展示，可用用途词反查，例如 `/Planet 图鉴 制作肥料`。
-- 菜谱按游戏里的食材类别写法展示，例如 `/Planet 菜谱 果蔬沙拉` 显示「黄色水果＋绿色水果＋红色水果」。每栏的示例不是必需食材，仍要符合该栏品质。甜饼果茶是「小麦＋水果」，不用加奶。
+- 菜谱查询会按游戏中的食材类别展示配方；类别示例仅供参考，并非必需食材。
 - `/Planet 菜谱 随机` 从现有菜谱数据里抽取一道，显示对应食材、厨具和来源范围。
 - 已接入客户端可确认名称的 153 道配方，包括新春饺子、菠萝烩饭等；旧菜名仍可用作别名。部分历史菜谱另行保留，具体以游戏内当前资料为准。
 - 加「精确」只看名称或别名完全相同的条目。例如 `/Planet 作物 精确 番茄` 只查番茄本身；查相关品种可用 `/Planet 作物 番茄`。
@@ -60,12 +56,12 @@ git clone --depth=1 https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant
 
 `/Planet 攻略` 默认搜索标题、别名和正文。可以输入片段，或用空格拆成多个关键词（如 `/Planet 攻略 莫白 建筑包`）。不需要单独发图文指令：有本地图片时随结果显示，没有图片时仍显示查询内容。
 
-「星布谷地助手设置」里的「种星小抄」可以离线查资料、展开步骤和原文来源，也能下载 10 张 PNG 图文卡。新增官网资料会先以文字展示，不把官网限时内容制作成静态图卡。先看看[钓鱼配图](resources/guide-cards/fishing.png)或[攻略资料速览](resources/data/game-guide-cards.md)。游戏图标和封面来源见[素材说明](resources/branding/README.md)。
+「星布谷地助手设置」里的「种星小抄」可以离线查资料、展开步骤和原文来源，也能下载 10 张 WebP 图文卡。新增官网资料会先以文字展示，不把官网限时内容制作成静态图卡。先看看[钓鱼配图](resources/guide-cards/fishing.webp)或[攻略资料速览](resources/data/game-guide-cards.md)。游戏图标和封面来源见[素材说明](resources/branding/README.md)。
 
 ## 设置
 
 - 「群聊范围」卡片会显示当前开放范围。群号名单仍在插件配置中逐项维护。
-- **回复方式**：文字可随结果附图；图片会将查询内容和素材排在一张 PNG 上；Markdown 在支持的 QQ 官方机器人上可内嵌图片和显示按钮。
+- **回复方式**：文字可随结果附图；图片会将查询内容和素材排在一张 PNG 上；Markdown 在支持的 QQ 官方机器人上可内嵌图片和显示按钮。混合模式将图片、必要的复制文本和按钮组合进同一条消息，图片优先。
 - **回复背景**：按场景选择推荐插画、深绿纯色或插件目录里的自定义图片。选择后可预览，再点「保存设置」。
 
 设置页分为「手帐」「聊天设置」「回复背景」三个标签；手帐含游戏攻略与注明来源的社区参考。聊天设置中支持全局默认、按玩法分类、按单条指令调整回复格式；单指令覆盖分类，分类覆盖全局默认。旧的全局设置继续作为默认生效。友邻一图流只参考信息布局，插件生成原创卡片，不转载帖子图片。
@@ -76,7 +72,7 @@ git clone --depth=1 https://github.com/DustyNora/Astrbot-Plugin-Planet-Assistant
 
 ### 回复方式
 
-在「聊天设置」中选全局文字、图片或 Markdown 默认值。展开分类或具体指令，可以设置图片、文字或 Markdown；未覆盖的项沿用上一级。图鉴、菜谱、鱼类、友邻和攻略使用同一套查询：能可靠匹配的随包图标或图片会自动展示。QQ 官方机器人支持时使用 Markdown 内嵌图片和按钮（例如「精确查首条」或「打开原文」）；内嵌不可用时可改发图片附件，Markdown 不可用时保留文字。其他平台按适配器能力显示文字和附件。
+在「聊天设置」中选全局文字、图片、Markdown 或混合默认值。展开分类或具体指令，可以单独设置；未覆盖的项沿用上一级。混合模式在一条消息里优先展示图片，仅保留星空码、兑换码等方便复制的文本，并可带快捷查询按钮，不会分开发重复内容。QQ 官方机器人支持时，图片和按钮随 Markdown 消息一起发送；其他平台按适配器能力组合图像组件与文本。
 
 ### 图鉴速查
 
@@ -101,14 +97,6 @@ TapTap 友邻帖子只参考布局，未转载原图；卡片用插件随包文�
 - AI 搜问会把检索关键词发送给 BWIKI 的公开搜索接口。商品报价和库存问题也会查询星光小站的在售投稿。清单、图鉴和菜谱支持离线查询。
 - 市集 Cookie 仅保存在 AstrBot 配置文件，不会回传到扩展功能设置页；插件在管理员执行官方市集查询时读取。群号名单和回复背景亦保存在 AstrBot 插件配置中。
 
-## 许可与来源
+## 许可
 
-`/Planet 站点资料` 使用随插件附带的[离线快照](resources/data/community-reference.json)，查询时不访问原站。36 条资料均标注来源和测试期适用范围，尚未逐条按正式版验证；出现冲突时以官网当前资料为准。新 `/Planet 游戏资料` 则列官网核实的发布平台、兑换流程及活动快照，并显示核对日期。
-
-- [Planet Tender（种星人工坊）](https://planettender.com/zh/)：收录 [20 项作物](https://planettender.com/zh/crops)的中英文名、分类和已记录的收获等级，以及 [12 道菜谱](https://planettender.com/zh/recipes)的食材、厨具等字段。遵照[站点条款](https://planettender.com/zh/terms)注明出处。以上是测试期资料，尚未按公测核对。
-- [Petit Planet Guide（星布谷地攻略）](https://petitplanet101.com/zh-cn/)：记录了 10 条常用主题要点（包括主要玩法、钓鱼、花卉杂交、作物、友邻和星屿探索），区分玩家经验、测试资料和国际服指南，不复制原文或页面图片。
-- 图片回复使用客户端图标及客户端内嵌页面背景裁切；素材信息及版权说明见 [`resources/branding/README.md`](resources/branding/README.md)。PNG 图文卡由随附资料生成；另有 12 张友邻原创卡片。
-
-快照内保留每条资料的原文链接和适用范围，不覆盖原有图鉴。不收录来源冲突的友邻总数、时效性内容或不能确认的字段。
-
-详见 [`LICENSE`](LICENSE)。游戏数据、图片与上游资料依其各自来源和许可使用。
+插件代码采用 GNU AGPL v3.0，游戏素材及引用资料保留各自权利归属。

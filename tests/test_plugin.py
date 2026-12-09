@@ -22,6 +22,33 @@ def load_plugin_module():
         warning=lambda *a: None, error=lambda *a: None
     )
     event_module = types.ModuleType("astrbot.api.event")
+    components_module = types.ModuleType("astrbot.api.message_components")
+
+    class ActionRow:
+        def __init__(self, *, buttons, action_timeout=0, fallback_text=""):
+            self.buttons = buttons
+            self.action_timeout = action_timeout
+            self.fallback_text = fallback_text
+
+    class Button:
+        Style = types.SimpleNamespace(PRIMARY="primary", DEFAULT="default")
+
+        class CallbackAction:
+            def __init__(self, *, data):
+                self.data = data
+
+        class UrlAction:
+            def __init__(self, *, url):
+                self.url = url
+
+        def __init__(self, *, id, label, action, style="default"):
+            self.id = id
+            self.label = label
+            self.action = action
+            self.style = style
+
+    components_module.ActionRow = ActionRow
+    components_module.Button = Button
 
     class DummyFilter:
         class CustomFilter:
@@ -49,10 +76,13 @@ def load_plugin_module():
             "astrbot": astrbot,
             "astrbot.api": astrbot.api,
             "astrbot.api.event": event_module,
+            "astrbot.api.message_components": components_module,
             "astrbot.api.star": star_module,
         },
     ):
-        return importlib.import_module("planet_assistant_test_plugin.main")
+        imported = importlib.import_module("planet_assistant_test_plugin.main")
+    sys.modules["astrbot.api.message_components"] = components_module
+    return imported
 
 
 class FakeResult:
@@ -79,10 +109,16 @@ class FakeResult:
 
     def message(self, text):
         self.text = text
+        self.chain.append(types.SimpleNamespace(type="Plain", text=text))
+        return self
+
+    def url_image(self, url):
+        self.chain.append(types.SimpleNamespace(type="Image", url=url))
         return self
 
     def file_image(self, path):
         self.attachments.append(Path(path))
+        self.chain.append(types.SimpleNamespace(type="Image", path=path))
         return self
 
     def use_t2i(self, value):
@@ -128,6 +164,11 @@ class FakeEvent:
     def plain_result(self, text):
         return FakeResult(text)
 
+    def chain_result(self, chain):
+        result = FakeResult("")
+        result.chain = chain
+        return result
+
     def make_result(self):
         return FakeResult("")
 
@@ -152,16 +193,24 @@ def test_reply_markdown_and_image_document_escape_content(tmp_path):
     image.write_bytes(b"image")
     document = image_document("树胶", "树胶\n分类：材料", image)
     assert "<h1>树胶</h1>" in document
-    assert document.count(">树胶<") == 1
+    assert document.count(">树胶<") == 2
     assert "data:image/jpeg;base64,aW1hZ2U=" in document
     assert "background-repeat:no-repeat" in document
     assert "background-size:cover" in document
     assert "Noto Sans CJK SC" in document
     assert "fonts.googleapis.com" not in document
+    copyable = markdown_text(
+        "今日菜价 · 星光小站\n\n辣椒\n19 碎钱 · 星空码 TEST",
+        include_copyable=True,
+        copyable=True,
+    )
+    assert "**可复制**" in copyable and "`TEST`" in copyable
+    assert "星空码** `TEST`" in copyable
+    assert "_has_copyable_code" in (PLUGIN_DIR / "main.py").read_text(encoding="utf-8")
     assert background_file(tmp_path, {}, "攻略") is None
     assert background_file(tmp_path, {"攻略": "../../secret.jpg"}, "攻略") is None
     assert background_file(
-        PLUGIN_DIR, {"攻略": "resources/backgrounds/guide.jpg"}, "攻略"
+        PLUGIN_DIR, {"攻略": "resources/backgrounds/guide.webp"}, "攻略"
     )
 
 
@@ -172,7 +221,15 @@ def test_settings_schema_and_standalone_page_are_present():
     assert schema["enabled_group_ids"]["type"] == "list"
     assert schema["enabled_group_ids"]["default"] == []
     assert schema["reply_mode"]["default"] == "text"
-    assert set(schema["reply_mode"]["options"]) == {"text", "image", "markdown"}
+    assert set(schema["reply_mode"]["options"]) == {
+        "text",
+        "image",
+        "markdown",
+        "hybrid",
+    }
+    assert 'value="hybrid"' in (PLUGIN_DIR / "views/settings/index.html").read_text(
+        encoding="utf-8"
+    )
     assert schema["reply_group_modes"]["default"] == {}
     assert schema["reply_command_modes"]["default"] == {}
     assert 'id="reply-overrides"' in (
@@ -184,12 +241,17 @@ def test_settings_schema_and_standalone_page_are_present():
     assert 'id="live-refresh"' in page and 'id="live-minutes"' in page
     assert 'id="groups" class="group-state"' in page
     app = (view_dir / "app.js").read_text(encoding="utf-8")
+    assert 'id="image-reference-mode"' in page
+    assert (
+        '"image_reference_mode": byId("image-reference-mode").value || "url"' in app
+        or 'image_reference_mode: byId("image-reference-mode").value || "url"' in app
+    )
     assert 'bridge.apiPost("settings"' in app
     assert 'bridge.apiPost("live-reference/refresh"' in app
-    assert 'import { guideLibrary } from "./planet.js"' in app
-    assert 'id="library-sources"' in page
     assert "reply_group_modes" in app and "reply_command_modes" in app
-    assert "TapTap 星布谷地社区" in (PLUGIN_DIR / "main.py").read_text(encoding="utf-8")
+    assert 'id="settings" role="tabpanel"' in page
+    assert 'id="background-section" role="tabpanel"' in page
+    assert "guideLibrary" not in app and "codexView" not in app
     assert all(
         path.startswith("resources/backgrounds/")
         for path in schema["scene_backgrounds"]["default"].values()
@@ -207,14 +269,21 @@ def test_settings_api_persists_allowlist_and_output_options():
         calls = {}
 
         class WebRequest:
+            def __init__(self):
+                self.payload = {}
+
             async def json(self, default=None):
-                return {
+                defaults = {
                     "enabled_group_ids": ["123456789"],
                     "reply_mode": "markdown",
+                    "image_reference_mode": "base64",
                     "reply_group_modes": {"guides": "image"},
                     "reply_command_modes": {"作物": "text"},
                     "scene_backgrounds": {"攻略": ""},
                 }
+                for key, value in defaults.items():
+                    self.payload.setdefault(key, value)
+                return self.payload
 
         web = types.ModuleType("astrbot.api.web")
         web.request = WebRequest()
@@ -230,15 +299,25 @@ def test_settings_api_persists_allowlist_and_output_options():
 
             context = types.SimpleNamespace(register_web_api=register)
             plugin = module.PlanetAssistantPlugin(context, config)
-            assert len(calls) == 7
-            assert (f"/{module.PLUGIN_NAME}/codex", ("GET",)) in calls
-            assert (f"/{module.PLUGIN_NAME}/guide-media/<key>", ("GET",)) in calls
+            assert len(calls) == 5
+            assert (f"/{module.PLUGIN_NAME}/settings", ("GET",)) in calls
+            assert (f"/{module.PLUGIN_NAME}/settings", ("POST",)) in calls
+            assert (f"/{module.PLUGIN_NAME}/backgrounds/<scene>", ("GET",)) in calls
+            settings = await calls[(f"/{module.PLUGIN_NAME}/settings", ("GET",))]()
+            payload = settings["ok"]
+            assert "game_reference" not in payload
+            assert payload["image_reference_mode"] == "url"
+            assert set(payload) >= {"reply_options", "ai_models", "live_reference"}
+            web.request.payload["reply_mode"] = "hybrid"
+            saved = await calls[(f"/{module.PLUGIN_NAME}/settings", ("POST",))]()
+            assert (f"/{module.PLUGIN_NAME}/codex", ("GET",)) not in calls
+            assert (f"/{module.PLUGIN_NAME}/guide-media/<key>", ("GET",)) not in calls
             assert (f"/{module.PLUGIN_NAME}/live-reference", ("GET",)) in calls
             assert (f"/{module.PLUGIN_NAME}/live-reference/refresh", ("POST",)) in calls
-            saved = await calls[(f"/{module.PLUGIN_NAME}/settings", ("POST",))]()
 
         assert saved["ok"]["enabled_group_ids"] == ["123456789"]
-        assert saved["ok"]["reply_mode"] == "markdown"
+        assert saved["ok"]["reply_mode"] == "hybrid"
+        assert saved["ok"]["image_reference_mode"] == "base64"
         assert saved["ok"]["reply_group_modes"] == {"guides": "image"}
         assert saved["ok"]["reply_command_modes"] == {"作物": "text"}
         from planet_assistant_test_plugin.reply_modes import resolve_mode
@@ -316,7 +395,7 @@ def test_live_refresh_configuration_failure_recovery_and_web_routes():
                 )
             )
             plugin = module.PlanetAssistantPlugin(context, config)
-            assert len(routes) == 7
+            assert len(routes) == 5
             assert plugin._plugin_data["live_reference_refresh_minutes"] == 17
             await plugin.initialize()
             assert plugin._live._scheduler is None
@@ -508,17 +587,55 @@ def test_background_preview_returns_bridge_ready_image_url():
             assert (f"/{module.PLUGIN_NAME}/settings", ("POST",)) in routes
             handler = routes[f"/{module.PLUGIN_NAME}/backgrounds/<scene>", ("GET",)]
             assert (await handler(scene="0"))["image_url"].startswith(
-                "data:image/jpeg;base64,"
+                "data:image/webp;base64,"
             )
             assert await handler(scene="4") == {"status_code": 404}
-            request.query["path"] = "resources/backgrounds/guide.jpg"
+            request.query["path"] = "resources/backgrounds/guide.webp"
             preview = await handler(scene="4")
             assert set(preview) == {"image_url"}
-            assert preview["image_url"].startswith("data:image/jpeg;base64,")
+            assert preview["image_url"].startswith("data:image/webp;base64,")
             assert plugin._scene_backgrounds["攻略"] == ""
             assert await handler(scene="-1") == {"status_code": 404}
             request.query["path"] = "../image.jpg"
             assert await handler(scene="4") == {"status_code": 404}
+
+    asyncio.run(verify())
+
+
+def test_hybrid_mode_combines_card_text_and_buttons_in_one_result():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None, {"reply_mode": "hybrid"})
+        event = FakeEvent("", group=True)
+        plugin.html_render = AsyncMock(return_value="https://image.example/card.png")
+        result = await plugin._reply(
+            event,
+            "辣椒\n19 碎钱 · 星空码 TEST",
+            "菜价",
+            records=({"name": "辣椒", "card": "fishing"},),
+            button=module.ReplyButton("精确查询", "菜价 精确 辣椒"),
+        )
+        assert result.use_markdown_ is True
+        assert result.text.count("TEST") >= 1
+        assert len(result.chain) == 2
+        assert result.chain[0].type == "Plain"
+        assert result.chain[1].__class__.__name__ == "ActionRow"
+        assert "![" in result.text
+        assert "可复制" in result.text
+        plugin.html_render.assert_not_awaited()
+
+        event = FakeEvent("")
+        plugin._reply_mode = "hybrid"
+        plugin.html_render = AsyncMock(return_value="https://image.example/card.png")
+        result = await plugin._reply(event, "星屿\n一、二、三", "图鉴")
+        assert [part.type for part in result.chain] == ["Image"]
+        assert result.chain[0].url == "https://image.example/card.png"
+        assert result.text == ""
+        plugin.html_render.assert_awaited_once()
+
+        result = await plugin._reply(event, "兑换\n兑换码：TEST", "兑换码")
+        assert [part.type for part in result.chain] == ["Image", "Plain"]
+        assert result.text == "兑换码：TEST"
 
     asyncio.run(verify())
 
@@ -540,7 +657,8 @@ def test_reply_modes_apply_markdown_and_image_with_fallback():
         assert result.image and result.text == "https://image.example/result.png"
         options = plugin.html_render.await_args.kwargs["options"]
         assert options["type"] == "png"
-        assert options["device_scale_factor_level"] == "ultra"
+        assert options["scale"] == "css"
+        assert "device_scale_factor_level" not in options
         assert options["viewport_width"] >= 1000
         plugin.html_render.side_effect = RuntimeError("render failed")
         result = await plugin._reply(event, "树胶", "图鉴")
@@ -754,76 +872,6 @@ def test_fish_dataset_counts_and_filters():
     assert hits and hits[0]["weather"] == "雨天"
     by_habitat = plugin._search(fish[2], "高地 湖泊 雨天 夜晚", limit=139)
     assert hits[0] in by_habitat
-
-
-def test_codex_api_browses_and_searches_local_records():
-    async def verify():
-        module = load_plugin_module()
-        plugin = module.PlanetAssistantPlugin(
-            None, {"official_market_cookie": "sensitive-cookie-test"}
-        )
-        web = types.ModuleType("astrbot.api.web")
-        web.request = types.SimpleNamespace(query={})
-        web.json_response = lambda data: data
-        web.error_response = lambda message, status_code: {
-            "error": message,
-            "status": status_code,
-        }
-
-        async def browse(**params):
-            web.request.query = params
-            return await plugin._get_codex()
-
-        with patch.dict(sys.modules, {"astrbot.api.web": web}):
-            for params in (
-                {"category": "../../settings"},
-                {"page": "0"},
-                {"page": "99999"},
-                {"q": "猫" * 81},
-            ):
-                assert (await browse(**params))["status"] == 400
-            assert not plugin._datasets
-            items = await browse(category="items", q="树脂胶")
-            tree_glue = items["items"][0]
-            assert tree_glue["name"] == "树胶"
-            assert dict(tree_glue["quick"])["获取方式"].startswith("推荐：")
-            assert "制作肥料" in dict(tree_glue["quick"])["用途"]
-            assert "sensitive-cookie-test" not in str(items)
-            assert "https://" not in str(tree_glue)
-            assert {row["id"] for row in items["categories"]} == {
-                "all",
-                "items",
-                "crops",
-                "recipes",
-                "neighbors",
-                "creatures",
-                "flowers",
-                "islands",
-                "starsea",
-            }
-            for category, query, name, field in (
-                ("crops", "卷心菜", "卷心菜", "生长时间"),
-                ("recipes", "清炖草鱼汤", "清炖草鱼汤", "食材"),
-                ("neighbors", "外婆菜饭", "云果", "最喜欢的礼物"),
-                ("creatures", "河流 全天", "草鱼", "出没地"),
-                ("flowers", "奶桃冰凌花", "奶桃冰凌花", "杂交亲本"),
-                ("islands", "竹叶之屿", "竹叶之屿", "特产"),
-                ("starsea", "竹夜之屿", "竹夜之屿", "区域"),
-            ):
-                rows = (await browse(category=category, q=query))["items"]
-                row = next(row for row in rows if row["name"] == name)
-                assert dict(row["quick"])[field]
-            first = await browse()
-            second = await browse(page="2")
-            assert first["total"] == second["total"] > 100
-            assert first["page"] == 1 and second["page"] == 2
-            assert len(first["items"]) == len(second["items"]) == 12
-            assert first["items"] != second["items"]
-            last = await browse(page="9999")
-            assert last["page"] == last["pages"]
-            assert (await browse(q="！！！"))["items"] == []
-
-    asyncio.run(verify())
 
 
 def test_community_reference_snapshot_has_traceable_entries():
@@ -1224,7 +1272,8 @@ def test_new_game_guides_support_multikeyword_search_and_image_cards():
         result = await command("/Planet 攻略 钓鱼")
         assert "钓鱼" in result.text and not result.image
         assert any(
-            path.name == "fishing.png" and path.is_file() for path in result.attachments
+            path.name == "fishing.webp" and path.is_file()
+            for path in result.attachments
         )
         missing = await command("/Planet 攻略 不存在")
         assert not missing.attachments and "没找到" in missing.text
@@ -1239,7 +1288,7 @@ def test_new_game_guides_support_multikeyword_search_and_image_cards():
         cards = [row["card"] for row in settings["items"] if row.get("card")]
         assert len(cards) == 10
         assert all(
-            (PLUGIN_DIR / "resources/guide-cards" / f"{card}.png").is_file()
+            (PLUGIN_DIR / "resources/guide-cards" / f"{card}.webp").is_file()
             for card in cards
         )
         assert all(
@@ -1351,7 +1400,9 @@ def test_taptap_reference_records_and_neighbor_cards_are_local_and_provenanced()
     )
     assert len([row for row in records if row["entryType"] == "portrait"]) == 12
     assert (
-        sum(1 for _ in (PLUGIN_DIR / "resources/guide-cards").glob("neighbor-876*.png"))
+        sum(
+            1 for _ in (PLUGIN_DIR / "resources/guide-cards").glob("neighbor-876*.webp")
+        )
         == 12
     )
 
@@ -1379,7 +1430,7 @@ def test_taptap_source_and_neighbor_image_commands_dispatch():
         neighbor = await response("/Planet 友邻 云果")
         assert "云果" in neighbor.text
         assert any(
-            path.name == "neighbor-876920641163363303.png"
+            path.name == "neighbor-876920641163363303.webp"
             for path in neighbor.attachments
         )
         assert any(path.suffix == ".webp" for path in neighbor.attachments)
