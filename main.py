@@ -43,6 +43,7 @@ from .live_reference import (
     LiveReferenceRefresh,
     refresh_minutes,
 )
+from .miyoushe import MiyousheClient, query_miyoushe
 from .official_market import (
     MarketCookieInvalid,
     MarketLoginRequired,
@@ -52,7 +53,7 @@ from .official_market import (
     render_shop,
 )
 from .online_search import OnlineGameSearch
-from .presentation import join_reply, record_lines
+from .presentation import is_official_source, join_reply, record_lines
 from .rendering import (
     BACKGROUND_MIME_TYPES,
     DEFAULT_BACKGROUNDS,
@@ -456,6 +457,7 @@ class PlanetAssistantPlugin(Star):
         self._ai_model = selected.strip() if isinstance(selected, str) else ""
         self._ai_slots = asyncio.Semaphore(2)
         self._online_search = OnlineGameSearch()
+        self._miyoushe = MiyousheClient()
         self._market_slots = asyncio.Semaphore(2)
         self._shop_names: set[str] | None = None
         self._market = OfficialMarketClient()
@@ -1132,6 +1134,7 @@ class PlanetAssistantPlugin(Star):
 
 星谷社区（只读）
 /组队 · /邀请码 杏鲍菇 · /星球分享
+/米游社 收碎石 · /米游社 帖子 80366148 · /米游社 街市
 /pp 草鱼能替代海鱼做菜吗？
 完整指令仍可用：/Planet 帮助；前缀 / 不能省略。"""
 
@@ -1500,29 +1503,22 @@ class PlanetAssistantPlugin(Star):
                 blocks.append(
                     f"{title}\n社区快照 · {checked} UTC\n服务器范围和有效期以官方兑换页面为准。\n"
                     + "\n\n".join(code_lines)
-                    + (f"\n来源：{source['url']}" if isinstance(source, dict) else "")
+                    + (f"\n原文：{source['url']}" if isinstance(source, dict) else "")
                 )
                 continue
             if row.get("online"):
                 checked = row["checkedAt"].replace("T", " ")[:16]
-                kind = "官网" if row["official"] else "社区索引"
+                kind = "官方来源" if row["official"] else "社区来源"
                 age = "上次成功，本次刷新失败" if row["stale"] else "在线抓取"
                 date = f"{row['date']} · " if row.get("date") else ""
                 blocks.append(
-                    f"{title}\n{kind} · {date}{age}：{checked} UTC\n来源：{source['url']}"
+                    f"{title}\n{kind} · {date}{age}：{checked} UTC\n原文：{source['url']}"
                 )
                 continue
             if (
                 isinstance(source, dict)
-                and not row.get("official")
-                and source.get("site")
-                in {
-                    "Planet Tender（种星人工坊）",
-                    "Petit Planet Guide（星布谷地攻略）",
-                    "TapTap 星布谷地社区",
-                    "TapTap 游戏工具",
-                    "星布谷地 BWIKI",
-                }
+                and source.get("scope")
+                and not is_official_source(row)
             ):
                 scope = source.get("scope", "社区资料")
                 row = {
@@ -1578,7 +1574,8 @@ class PlanetAssistantPlugin(Star):
         detail = row.get("summary") or "、".join(row.get("topics", ())[:5])
         status = "上次成功的快照" if row.get("stale") else "公开在线来源"
         date = row.get("date") or row.get("checkedAt", "")[:10]
-        line = f"{status} · {source['site']} {date}\n{row['name']}\n{detail[:320]}\n原文：{source['url']}"
+        label = "官方来源" if row.get("official") else "社区来源"
+        line = f"{status} · {label} {date}\n{row['name']}\n{detail[:320]}\n原文：{source['url']}"
         return line, row
 
     def _ai_evidence(
@@ -1877,6 +1874,24 @@ class PlanetAssistantPlugin(Star):
                 "菜市看板" if action in {"好星友市集", "市集"} else action,
             )
             return
+        if action == "米游社":
+            if query.startswith(("发布", "发帖", "回复", "提交")):
+                yield await self._reply_text_for_empty_mode(
+                    event, "这里可以查询，不能发布或回复。", action
+                )
+                return
+            if len(query) > 120:
+                yield await self._reply_text_for_empty_mode(
+                    event, "关键词太长，试试只输入名称或帖子编号。", action
+                )
+                return
+            try:
+                text = await query_miyoushe(self._miyoushe, query)
+            except PlanetApiError as exc:
+                logger.warning("Planet Assistant Miyoushe query failed: %s", exc)
+                text = "米游社暂时无法访问，稍后再试。"
+            yield await self._reply(event, text, action)
+            return
         if action in ONLINE_ACTIONS:
             if query.startswith(("发布", "提交")):
                 yield await self._reply_text_for_empty_mode(
@@ -1929,7 +1944,7 @@ class PlanetAssistantPlugin(Star):
             rows = self._community_source_records()
             names = list(dict.fromkeys(row["name"] for row in rows if row.get("name")))
             text = (
-                "TapTap 社区资料索引 · 星布谷地 BWIKI 来源 · 页面核对日期 2026-12-07\n"
+                "社区来源 · 资料索引 · 页面核对日期 2026-12-07\n"
                 + "\n".join(
                     "、".join(names[i : i + 3]) for i in range(0, len(names), 3)
                 )
@@ -2204,6 +2219,7 @@ class PlanetAssistantPlugin(Star):
         await self._live.close()
         await self._market.close()
         await self._online_search.close()
+        await self._miyoushe.close()
         await self._api.close()
         self._datasets.clear()
         self._cooking = None

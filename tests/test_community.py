@@ -363,6 +363,61 @@ def test_trade_queries_filter_active_rows_and_paginate():
     assert "下一页" not in wanted
 
 
+def test_trade_marks_miyoushe_contact_as_community_post():
+    api = PlanetApiClient()
+    api.get_json = AsyncMock(
+        return_value={
+            "data": {
+                "items": [
+                    {
+                        "status": "active",
+                        "item_name": "碎石",
+                        "item_count": 1,
+                        "contact_info": "https://www.miyoushe.com/sr/article/80366148",
+                    },
+                    {
+                        "status": "active",
+                        "item_name": "木板",
+                        "item_count": 2,
+                        "contact_info": "QQ 123456",
+                    },
+                ],
+                "pagination": {"totalPages": 1},
+            }
+        }
+    )
+    text = asyncio.run(query_wanted(api))
+    assert "联系：米游社帖子 https://www.miyoushe.com/sr/article/80366148" in text
+    assert "联系：QQ 123456" in text
+
+
+def test_invites_show_miyoushe_source_post_when_present():
+    api = PlanetApiClient()
+    api.get_json = AsyncMock(
+        return_value={
+            "success": True,
+            "data": {
+                "activities": [
+                    {"key": "team_up", "label": "好星友就这么搭", "shortLabel": "组队"}
+                ],
+                "counts": {"team_up": 5},
+                "items": [
+                    {
+                        "activity": "team_up",
+                        "code": "M16E9250BT5TFRMN",
+                        "isPinned": 0,
+                        "url": "https://mhyurl.cn/example",
+                        "sourcePostUrl": "https://www.miyoushe.com/planet/article/80258512",
+                        "createdAt": "2026-12-18T12:16:31.893Z",
+                    }
+                ],
+            },
+        }
+    )
+    text = asyncio.run(query_invites(api))
+    assert "米游社帖子：https://www.miyoushe.com/planet/article/80258512" in text
+
+
 def test_trade_alias_rewrite_and_page_guard():
     api = PlanetApiClient()
     api.get_json = AsyncMock(

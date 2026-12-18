@@ -365,6 +365,20 @@ def _page_block(page: int, pages: int | None, total: int | None) -> str:
     return line
 
 
+MIYOUSHE_LINK = re.compile(
+    r"https://(?:www\.)?miyoushe\.com/[A-Za-z0-9]+/(?:article|detail)/\d{1,16}"
+)
+
+
+def _contact_text(value: Any) -> str:
+    raw = " ".join(value.split()) if isinstance(value, str) else ""
+    if not raw:
+        return ""
+    if match := MIYOUSHE_LINK.search(raw):
+        return f"米游社帖子 {match.group(0)}"
+    return raw[:40]
+
+
 def _share_codes(row: dict) -> list[str]:
     found: list[str] = []
     for key in ("title", "description", "shareCode", "workshopCode"):
@@ -525,6 +539,8 @@ async def query_invites(api: PlanetApiClient, query: str = "") -> str:
             lines.append(text_line)
             if url := _text(item.get("url"), 160):
                 lines.append(url)
+            if post := _text(item.get("sourcePostUrl"), 200):
+                lines.append(f"米游社帖子：{post}")
         if not pick:
             lines.append("暂时没有可用的邀请码。")
         blocks.append("\n".join(lines))
@@ -580,7 +596,7 @@ async def _query_trade(api: PlanetApiClient, query: str, kind: str) -> str:
             line += f" · 星空码 {code}"
         if note := _text(row.get("notes") or row.get("description"), 40):
             line += f"\n备注：{note}"
-        if contact := _text(row.get("contact_info"), 40):
+        if contact := _contact_text(row.get("contact_info")):
             line += f"\n联系：{contact}"
         blocks.append(line)
     if not rows:

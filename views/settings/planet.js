@@ -120,10 +120,11 @@ export function guideLibrary(bridge, codex) {
   function card(row) {
     const article = element("article");
     article.className = "guide-card";
-    article.dataset.kind = row.entryType || (row.official ? "official" : "guide");
+    article.dataset.kind = row.official ? "official" : "community";
     const category = element("span", row.category);
     category.className = "tag";
-    const badge = element("span", row.entryType === "note" ? "社区摘记" : row.entryType === "portrait" ? "友邻参考帖" : row.entryType === "link" ? "仅来源入口" : row.entryType === "wiki" ? "社区 Wiki" : row.official ? "官网资料" : "攻略");
+    const sourceLabel = row.official ? "官方来源" : "社区来源";
+    const badge = element("span", sourceLabel);
     badge.className = "tag source-tag";
     const labels = element("div");
     labels.className = "card-labels";
@@ -137,16 +138,14 @@ export function guideLibrary(bridge, codex) {
     else detail.append(element("summary", "查看资料来源"));
     if (row.description && row.description !== row.summary) detail.append(element("p", row.description));
     if (row.source?.site) {
-      const source = element("p", "来源：");
+      const source = element("p", `来源：${sourceLabel}`);
       const url = sourceLinkUrl(row.source.url);
       if (url) {
         const link = element("a", row.source.site);
         link.href = url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        source.append(link);
-      } else {
-        source.append(row.source.site);
+        source.append(" · ", link);
       }
       detail.append(source);
     }
@@ -210,7 +209,7 @@ export function guideLibrary(bridge, codex) {
       search.value = "";
     }
     libraryNote.textContent = sourcesOnly
-      ? "TapTap 与星布谷地 BWIKI 社区来源。测试期资料和未核实内容均以游戏内当前版本为准。"
+      ? "社区来源。测试期资料和未核实内容均以游戏内当前版本为准。"
       : "按主题找玩法、开荒手记和限时公告。";
     search.placeholder = sourcesOnly ? "搜索每日必做、云果、玉米、钓鱼…" : "搜索鱼线变红、莫白、星锚…";
     renderCategories();

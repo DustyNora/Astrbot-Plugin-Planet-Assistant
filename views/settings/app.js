@@ -324,7 +324,8 @@ function renderLive(data = {}) {
   liveSources.replaceChildren(...sources.map((source) => {
     const row = document.createElement("li");
     const last = source.checked_at ? displayTime(source.checked_at) : "无成功记录";
-    row.textContent = `${source.name}：${source.error ? `${source.error}（上次成功：${last}）` : last}`;
+    const label = source.official ? "官方来源" : "社区来源";
+    row.textContent = `${label} · ${source.name}：${source.error ? `${source.error}（上次成功：${last}）` : last}`;
     return row;
   }));
   byId("live-details").hidden = !sources.length;

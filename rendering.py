@@ -47,6 +47,7 @@ SCENES = {
     "星球": "星屿与探索",
     "寄售": "作物与菜市",
     "求购": "作物与菜市",
+    "米游社": "星屿与探索",
 }
 BACKGROUND_MIME_TYPES = {
     ".jpg": "image/jpeg",

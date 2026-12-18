@@ -74,6 +74,7 @@ DIRECT_ACTIONS = {
     "求购": "求购",
     "星球分享": "星球分享",
     "星球": "星球分享",
+    "米游社": "米游社",
 }
 DIRECT_PREFIX_RE = re.compile(
     "^/("
@@ -206,7 +207,7 @@ def _record(
     return {
         "name": title,
         "aliases": [source.name, "在线资料", "实时资料"],
-        "category": "官网在线资料" if source.official else "社区在线索引",
+        "category": "官方来源" if source.official else "社区来源",
         "topics": topics,
         "date": date,
         "source": {"site": source.name, "url": url or source.link_url or source.url},
@@ -475,6 +476,7 @@ class LiveReferenceRefresh:
                         "name": f"星谷数据公开接口 · {label}",
                         "checked_at": self._codex_success.get(key, ""),
                         "error": self._codex_errors.get(key, ""),
+                        "official": False,
                     }
                     for key, label in (
                         ("recipes", "菜谱"),
@@ -489,6 +491,7 @@ class LiveReferenceRefresh:
                         "name": source.name,
                         "checked_at": self._success.get(source, ""),
                         "error": self._errors.get(source, ""),
+                        "official": source.official,
                     }
                     for source in SOURCES
                     if source.kind != "codex"

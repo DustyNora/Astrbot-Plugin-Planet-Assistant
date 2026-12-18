@@ -78,6 +78,34 @@ FIELDS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 LIST_FIELDS = {"任务", "每日必做", "注意"}
 MAX_REPLY_CHARS = 1400
+OFFICIAL_SITES = {
+    "《星布谷地》官方网站",
+    "《星布谷地》官方兑换页面",
+    "《星布谷地》官方网站首页与活动页",
+    "《星布谷地》官方网站 · PTPL1204 兑换页",
+    "星布谷地官网首页",
+    "星布谷地官方公告",
+    "星布谷地官方活动",
+}
+OFFICIAL_PREFIXES = ("《星布谷地》官方", "星布谷地官方", "星布谷地官网")
+
+
+def is_official_source(row: dict) -> bool:
+    source = row.get("source")
+    site = source.get("site") if isinstance(source, dict) else ""
+    text = source if isinstance(source, str) else ""
+    return bool(
+        row.get("official") is True
+        or row.get("verified") == "official"
+        or site in OFFICIAL_SITES
+        or (isinstance(site, str) and site.startswith(OFFICIAL_PREFIXES))
+        or text.startswith(("官方公告", "官方公开资料", "官方"))
+    )
+
+
+def source_label(row: dict) -> str:
+    """Collapse every non-official source into one community label."""
+    return "官方来源" if is_official_source(row) else "社区来源"
 
 
 def _get(row: dict, path: str) -> Any:
@@ -190,6 +218,11 @@ def record_lines(row: dict, *, max_line_chars: int = 240) -> list[str]:
             continue
         for path in paths:
             raw = _get(row, path)
+            if label == "来源":
+                if _text(raw) or row.get("source") or row.get("verified"):
+                    lines.append(f"{label}：{source_label(row)}")
+                    break
+                continue
             if label == "效果" and raw:
                 value = _text(raw)
                 if chance := _text(row.get("buffChance")):

@@ -982,11 +982,11 @@ def test_community_reference_commands_query_offline():
                 ("/Planet 站点资料 精确 Tomato", ("番茄", "收获等级", "测试期记录")),
                 (
                     "/Planet 站点资料 甜瓜珍色花茶",
-                    ("甜瓜 ×2", "烹饪等级：6级", "Planet Tender"),
+                    ("甜瓜 ×2", "烹饪等级：6级", "社区来源"),
                 ),
                 (
                     "/Planet 站点资料 稻草人",
-                    ("查看田地", "Petit Planet Guide", "终测玩家经验"),
+                    ("查看田地", "社区来源", "终测玩家经验"),
                 ),
                 ("/Planet 列表 站点资料", ("站点离线资料", "第 1 / 2 页", "卷心菜")),
                 ("/Planet 站点资料 精确 稻草人", ("没找到",)),
@@ -1509,7 +1509,7 @@ def test_taptap_source_and_neighbor_image_commands_dispatch():
             in daily.text
         )
         index = await response("/Planet 资料来源")
-        assert "TapTap 社区资料索引" in index.text
+        assert "社区来源 · 资料索引" in index.text
         assert "星布谷地 BWIKI" in index.text
         neighbor = await response("/Planet 友邻 云果")
         assert "云果" in neighbor.text
@@ -1820,7 +1820,12 @@ def test_community_board_commands_are_read_only_and_present_in_reply_options():
         options = module.reply_options()
         groups = {option["id"]: option for option in options}
         assert "community" in groups
-        assert groups["community"]["commands"] == ["组队", "邀请码", "星球分享"]
+        assert groups["community"]["commands"] == [
+            "组队",
+            "邀请码",
+            "星球分享",
+            "米游社",
+        ]
         assert "寄售" in groups["market"]["commands"]
         assert "求购" in groups["market"]["commands"]
 
@@ -1869,6 +1874,90 @@ def test_maapetit_recipe_details_prices_and_codes():
         assert "适用服务器：国服" in codes
 
     asyncio.run(verify())
+
+
+def test_miyoushe_command_is_read_only_and_dispatches():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None)
+        base = {
+            "post": {
+                "post_id": 80366148,
+                "subject": "收碎石",
+                "content": '{"describe":"收碎石 98GB4D6X 101803874"}',
+                "created_at": 1797586776,
+            },
+            "forum": {"id": 950, "name": "星空街市"},
+            "user": {"nickname": "十点下线"},
+            "stat": {"reply_num": 1, "view_num": 36, "like_num": 3},
+        }
+        plugin._miyoushe.search = AsyncMock(return_value=[base])
+        plugin._miyoushe.post = AsyncMock(return_value=base)
+        plugin._miyoushe.replies = AsyncMock(return_value=[])
+        plugin._miyoushe.board = AsyncMock(return_value=[base])
+
+        async def reply(message):
+            [result] = [
+                item async for item in plugin.on_planet_command(FakeEvent(message))
+            ]
+            return result.text
+
+        listed = await reply("/米游社 收碎石")
+        assert "米游社搜索 · 收碎石" in listed
+        assert "来源：社区来源" in listed
+        detail = await reply("/米游社 帖子 80366148")
+        assert "米游社帖子 · 收碎石" in detail
+        assert "原文：https://www.miyoushe.com/planet/article/80366148" in detail
+        board = await reply("/米游社 街市")
+        assert "米游社 · 街市板块" in board
+        assert "这里可以查询，不能发布或回复。" in await reply("/米游社 发布 收碎石")
+        assert "关键词太长" in await reply("/米游社 " + "长" * 130)
+        assert plugin._miyoushe.search.await_count == 1
+        assert plugin._miyoushe.post.await_count == 1
+
+        async def failing(*args, **kwargs):
+            raise module.PlanetApiError("offline")
+
+        plugin._miyoushe.search = failing
+        assert "米游社暂时无法访问" in await reply("/米游社 收碎石")
+
+    asyncio.run(verify())
+
+
+def test_source_labels_collapse_everything_non_official_into_community():
+    module = load_plugin_module()
+    rows = [
+        {"name": "官网", "source": {"site": "《星布谷地》官方网站"}},
+        {"name": "公告", "source": {"site": "星布谷地官方公告"}, "official": True},
+        {
+            "name": "离线官网",
+            "source": {"site": "《星布谷地》官方网站"},
+            "official": True,
+        },
+        {"name": "社区", "source": {"site": "TapTap 星布谷地社区"}},
+        {"name": "BWIKI", "source": {"site": "星布谷地 BWIKI"}},
+        {"name": "MaaPetit", "source": {"site": "MaaPetit 客户端资料"}},
+        {"name": "星谷", "source": {"site": "星谷数据公开接口 · 菜谱"}},
+        {"name": "米游社", "source": "米游社连接测试意见收集专线"},
+    ]
+    labels = [
+        next(line for line in module.record_lines(row) if line.startswith("来源："))
+        for row in rows
+    ]
+    assert labels == [
+        "来源：官方来源",
+        "来源：官方来源",
+        "来源：官方来源",
+        "来源：社区来源",
+        "来源：社区来源",
+        "来源：社区来源",
+        "来源：社区来源",
+        "来源：社区来源",
+    ]
+    assert all("TapTap" not in line and "BWIKI" not in line for line in labels)
+    assert all(
+        "来源：" not in line for line in module.record_lines({"name": "普通图鉴"})
+    )
 
 
 def test_offline_codes_show_issuer_instead_of_hometown():
