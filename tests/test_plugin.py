@@ -228,6 +228,20 @@ def test_reply_markdown_and_image_document_escape_content(tmp_path):
     assert background_file(
         PLUGIN_DIR, {"攻略": "resources/backgrounds/guide.webp"}, "攻略"
     )
+    # A remote https image is accepted as a background, while local paths still work.
+    assert (
+        background_file(PLUGIN_DIR, {"攻略": "https://cdn.example.com/bg.webp"}, "攻略")
+        is None
+    )
+    card = image_document(
+        "树胶",
+        "树胶\n分类：材料",
+        "data:image/webp;base64,aW1hZ2U=",
+    )
+    assert 'url("data:image/webp;base64,aW1hZ2U=")' in card
+    assert 'url("javascript:alert(1)")' not in image_document(
+        "树胶", "树胶", "not-a-url"
+    )
 
 
 def test_settings_schema_and_standalone_page_are_present():
@@ -265,6 +279,9 @@ def test_settings_schema_and_standalone_page_are_present():
     assert 'bridge.apiPost("settings"' in app
     assert 'bridge.apiPost("live-reference/refresh"' in app
     assert "reply_group_modes" in app and "reply_command_modes" in app
+    assert "https://example.com/background.jpg" in app
+    assert "https 图片网址" in app
+    assert "https" in schema["scene_backgrounds"]["hint"]
     assert 'id="settings" role="tabpanel"' in page
     assert 'id="background-section" role="tabpanel"' in page
     assert "guideLibrary" not in app and "codexView" not in app
@@ -805,6 +822,107 @@ def test_group_allowlist_is_per_group_and_does_not_block_private_chat():
     )
 
 
+def test_background_urls_are_validated_saved_and_previewed():
+    async def verify():
+        module = load_plugin_module()
+        from planet_assistant_test_plugin import backgrounds, rendering
+
+        good = "https://cdn.example.com/art/bg.webp"
+        assert rendering.background_url(good) == good
+        assert rendering.background_url(f"  {good}  ") == good
+        for bad in (
+            "http://cdn.example.com/bg.webp",
+            "https://localhost/bg.webp",
+            "https://127.0.0.1/bg.webp",
+            "https://user:pass@cdn.example.com/bg.webp",
+            "https://cdn.example.com/" + "a" * 600,
+            "javascript:alert(1)",
+            "resources/backgrounds/guide.webp",
+        ):
+            assert rendering.background_url(bad) == ""
+        # A URL must never be treated as a local plugin path.
+        assert (
+            module.background_file(module.PLUGIN_ROOT, {"攻略": good}, "攻略") is None
+        )
+
+        backgrounds.clear_background_cache()
+        backgrounds._remember(good, "data:image/webp;base64,AAAA")
+        assert backgrounds._cached(good) == "data:image/webp;base64,AAAA"
+
+        class FakeConfig(dict):
+            def save_config(self):
+                self.saved = True
+
+        config = FakeConfig(scene_backgrounds={})
+        plugin = module.PlanetAssistantPlugin(None, config)
+        web = types.ModuleType("astrbot.api.web")
+        web.json_response = lambda data: {"ok": data}
+        web.error_response = lambda message, status_code=400: {
+            "error": message,
+            "status": status_code,
+        }
+        response = None
+        with patch.dict(sys.modules, {"astrbot.api.web": web}):
+            plugin._reply_mode = "text"
+            for payload, error in (
+                ({"scene_backgrounds": {"攻略": good}}, None),
+                (
+                    {"scene_backgrounds": {"攻略": "http://cdn.example.com/bg.webp"}},
+                    "背景链接需为可公开访问的 https 图片地址",
+                ),
+            ):
+                request = types.SimpleNamespace(
+                    json=AsyncMock(
+                        return_value={"scene_backgrounds": payload["scene_backgrounds"]}
+                    )
+                )
+                web.request = request
+                response = await plugin._save_settings()
+                if error:
+                    assert response["error"] == error
+                else:
+                    assert response["ok"]["scene_backgrounds"]["攻略"] == good
+        assert config["scene_backgrounds"]["攻略"] == good
+
+        with (
+            patch.object(
+                module,
+                "resolve_background_url",
+                AsyncMock(return_value="data:image/webp;base64,QkJC"),
+            ),
+            patch.object(
+                backgrounds,
+                "resolve_background_url",
+                AsyncMock(return_value="data:image/webp;base64,QkJC"),
+            ),
+        ):
+            web.request = types.SimpleNamespace(query={"path": good})
+            with patch.dict(sys.modules, {"astrbot.api.web": web}):
+                preview = await plugin._get_background(scene="4")
+            assert preview["ok"] == {"image_url": "data:image/webp;base64,QkJC"}
+            data = await backgrounds.scene_background(
+                module.PLUGIN_ROOT, {"攻略": good}, "攻略"
+            )
+            assert data == "data:image/webp;base64,QkJC"
+
+        with (
+            patch.object(module, "resolve_background_url", AsyncMock(return_value="")),
+            patch.object(
+                backgrounds, "resolve_background_url", AsyncMock(return_value="")
+            ),
+        ):
+            data = await backgrounds.scene_background(
+                module.PLUGIN_ROOT, {"攻略": good}, "攻略"
+            )
+            # A dead remote link falls back to the recommended bundled background.
+            assert data.startswith("data:image/webp;base64,")
+            web.request = types.SimpleNamespace(query={"path": good})
+            with patch.dict(sys.modules, {"astrbot.api.web": web}):
+                assert (await plugin._get_background(scene="4"))["status"] == 404
+
+    asyncio.run(verify())
+
+
 def test_help_is_specific_to_available_features():
     module = load_plugin_module()
     plugin = module.PlanetAssistantPlugin(None)
@@ -814,7 +932,7 @@ def test_help_is_specific_to_available_features():
         "探索与攻略",
         "兑换码与活动",
         "菜市与 AI",
-        "星谷社区",
+        "星谷社区（只读）",
         "/组队",
         "/邀请码",
         "/寄售",
@@ -829,6 +947,33 @@ def test_help_is_specific_to_available_features():
     ):
         assert text in help_text
     assert "/p " not in help_text
+
+
+def test_help_lists_every_supported_command_and_renders_all_sections():
+    from planet_assistant_test_plugin.rendering import HELP_SECTIONS, image_document
+
+    module = load_plugin_module()
+    plugin = module.PlanetAssistantPlugin(None)
+    help_text = plugin._help_text(FakeEvent("/帮助"))
+    for command in set(module.DIRECT_ACTIONS.values()):
+        assert f"/{command}" in help_text, command
+    for section in HELP_SECTIONS:
+        assert section in help_text
+    card = image_document(plugin._output_title(help_text, "帮助"), help_text, None)
+    for section in HELP_SECTIONS:
+        assert f'<h2 class="section-title">{section}</h2>' in card
+
+    async def verify():
+        plugin.html_render = AsyncMock(return_value="image://help-card")
+        plugin._reply_mode = "image"
+        result = await plugin._reply(FakeEvent("/帮助"), help_text, "帮助")
+        assert result.image
+        document = plugin.html_render.await_args.args[0]
+        # The heading is printed once as the card title, not repeated in the body.
+        assert document.count("星布谷地助手 · 常用指令") == 1
+        assert '<h2 class="section-title">星谷社区（只读）</h2>' in document
+
+    asyncio.run(verify())
 
 
 def test_parse_command_prefix_aliases_are_exclusive():

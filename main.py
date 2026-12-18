@@ -24,6 +24,11 @@ from .ai_search import (
     chat_models,
 )
 from .api_client import PlanetApiClient, PlanetApiError
+from .backgrounds import (
+    clear_background_cache,
+    resolve_background_url,
+    scene_background,
+)
 from .community import (
     query_consignment,
     query_invites,
@@ -58,8 +63,10 @@ from .rendering import (
     BACKGROUND_MIME_TYPES,
     DEFAULT_BACKGROUNDS,
     IMAGE_WIDTH,
+    MAX_BACKGROUND_URL_LENGTH,
     SCENES,
     background_file,
+    background_url,
     image_document,
     image_viewport_height,
     markdown_text,
@@ -570,9 +577,20 @@ class PlanetAssistantPlugin(Star):
             return error_response("背景不存在", status_code=404)
         scene_name = scenes[index]
         custom_path = request.query.get("path", "")
+        if custom_path and (url := background_url(custom_path)):
+            image_url = await resolve_background_url(url)
+            if not image_url:
+                return error_response("背景图片暂时无法读取", status_code=404)
+            return json_response({"image_url": image_url})
         source_map = (
             {scene_name: custom_path} if custom_path else self._scene_backgrounds
         )
+        configured = source_map.get(scene_name, "")
+        if isinstance(configured, str) and background_url(configured):
+            image_url = await resolve_background_url(configured)
+            if not image_url:
+                return error_response("背景图片暂时无法读取", status_code=404)
+            return json_response({"image_url": image_url})
         image = background_file(PLUGIN_ROOT, source_map, scene_name)
         if image is None:
             return error_response("背景文件不可用", status_code=404)
@@ -690,11 +708,22 @@ class PlanetAssistantPlugin(Star):
             if scene not in DEFAULT_BACKGROUNDS or not isinstance(value, str):
                 continue
             value = value.strip()
+            if len(value) > MAX_BACKGROUND_URL_LENGTH:
+                return error_response("背景地址过长", status_code=400)
+            if value and (url := background_url(value)):
+                clean_backgrounds[scene] = url
+                continue
+            if value.lower().startswith(("http://", "https://")):
+                return error_response(
+                    "背景链接需为可公开访问的 https 图片地址", status_code=400
+                )
             if len(value) > 240:
                 return error_response("背景路径过长", status_code=400)
             candidate = Path(value)
             if candidate.is_absolute() or ".." in candidate.parts:
-                return error_response("背景只能使用插件内相对路径", status_code=400)
+                return error_response(
+                    "背景只能使用插件内相对路径或 https 地址", status_code=400
+                )
             if value:
                 image = background_file(PLUGIN_ROOT, {scene: value}, scene)
                 if image is None:
@@ -744,6 +773,7 @@ class PlanetAssistantPlugin(Star):
         self._reply_groups = reply_groups
         self._reply_commands = reply_commands
         self._scene_backgrounds = clean_backgrounds
+        clear_background_cache()
         self._live.configure(live_mode, minutes)
         self._plugin_data = settings
         return json_response(self._plugin_data)
@@ -862,9 +892,16 @@ class PlanetAssistantPlugin(Star):
 
         async def render_card():
             scene = SCENES.get(action, "图鉴与资料")
-            background = background_file(PLUGIN_ROOT, self._scene_backgrounds, scene)
+            background = await scene_background(
+                PLUGIN_ROOT, self._scene_backgrounds, scene
+            )
             title = self._output_title(text, action, records=records, ai=ai)
             card_text = _hybrid_card_text(text) if mode == "hybrid" else text
+            if action in {"", "帮助", "help", "菜单"} and card_text.startswith(
+                f"{title}\n"
+            ):
+                # The card shows the heading already; drop the repeated first line.
+                card_text = card_text[len(title) + 1 :].lstrip()
             cover_is_icon = False
             card_pictures = images
             if market_items and images:
@@ -1113,30 +1150,31 @@ class PlanetAssistantPlugin(Star):
     def _help_text(self, _event: AstrMessageEvent) -> str:
         return """\
 星布谷地助手 · 常用指令
-直接输入斜杠指令，也可加 /Planet 前缀；支持名称模糊查找。
+直接输入斜杠指令，也可加 /Planet 前缀；前缀 / 不能省略，支持名称模糊查找。
 
 图鉴与生活
-/图鉴 树胶 · /菜谱 清炖草鱼汤 · /友邻 云果
-/作物 番茄 · /花卉 白冰凌花 · /杂交 奶桃冰凌花
-/生物 樱鳟 · /鱼类 红钻吸鳅 · /列表 鱼类
+/图鉴 树胶 · /物品 樱鳟 · /食材 番茄 · /菜谱 清炖草鱼汤
+/友邻 云果 · /花卉 白冰凌花 · /杂交 奶桃冰凌花 · /生物 樱鳟
+/鱼类 红钻吸鳅 · /搜索 钓鱼 · /列表 鱼类
 
 探索与攻略
 /星屿 竹叶之屿 · /星海 竹夜之屿 · /攻略 开荒
-/搜索 钓鱼 · /游戏资料 兑换说明 · /在线资料 沐雪季
 
 兑换码与活动
 /兑换码 查看近期社区快照；服务器范围与有效期以官方兑换页为准。
+/游戏资料 兑换说明 · /在线资料 沐雪季
+/站点资料 稻草人 · /资料来源 社区资料索引
 
 菜市与 AI
-/菜价 辣椒 · /排行 樱鳟 · /格连商店 电脑
+/作物 番茄 · /菜价 辣椒 · /排行 樱鳟 · /格连商店 电脑
 /寄售 水稻 · /求购 水稻 查看星光小站玩家挂单
-/官方菜价、/官方商店、/市集 仅管理员可用，需先在设置启用。
+/pp 草鱼能替代海鱼做菜吗？
+/官方菜价、/官方商店、/菜市看板 仅管理员可用，需先在设置启用。
 
 星谷社区（只读）
 /组队 · /邀请码 杏鲍菇 · /星球分享
 /米游社 收碎石 · /米游社 帖子 80366148 · /米游社 街市
-/pp 草鱼能替代海鱼做菜吗？
-完整指令仍可用：/Planet 帮助；前缀 / 不能省略。"""
+/帮助 或 /Planet 帮助 查看这份说明。"""
 
     def _cooking_data(self) -> CookingData:
         if self._cooking is None:

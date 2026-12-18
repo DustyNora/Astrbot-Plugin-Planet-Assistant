@@ -139,11 +139,16 @@ function backgroundField([scene, file], index) {
   custom.className = "custom-path";
   const path = document.createElement("input");
   path.type = "text";
-  path.placeholder = "resources/backgrounds/my-image.png";
-  path.setAttribute("aria-label", `${scene}的图片相对路径`);
-  path.maxLength = 240;
+  path.placeholder = "https://example.com/background.jpg";
+  path.setAttribute("aria-label", `${scene}的图片网址或相对路径`);
+  path.inputMode = "url";
+  path.maxLength = 512;
   path.autocomplete = "off";
-  custom.append(path);
+
+  const hint = document.createElement("p");
+  hint.className = "background-note";
+  hint.textContent = "填写 https 图片网址，或插件目录内的图片相对路径（如 resources/backgrounds/my-image.png）。";
+  custom.append(path, hint);
 
   const preview = document.createElement("div");
   preview.className = "preview-wrap";
@@ -188,7 +193,7 @@ function backgroundField([scene, file], index) {
     note.textContent = "";
     const imagePath = getPath();
     if (!imagePath) {
-      note.textContent = incomplete() ? "请输入插件目录内的图片相对路径。" : "不使用背景图片。";
+      note.textContent = incomplete() ? "请输入图片网址或插件目录内的图片相对路径。" : "不使用背景图片。";
       return;
     }
     if (cached?.path === imagePath) {
@@ -211,7 +216,7 @@ function backgroundField([scene, file], index) {
       } catch {
         if (current !== revision) return;
         note.dataset.error = "true";
-        note.textContent = "无法预览这张图片，请检查文件路径和格式。";
+        note.textContent = "无法预览这张图片，请检查网址、文件路径和格式。";
       }
     }, delay);
   }

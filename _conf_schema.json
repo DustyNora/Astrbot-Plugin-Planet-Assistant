@@ -50,7 +50,7 @@
       "生物与图鉴": "resources/backgrounds/creatures.webp",
       "攻略": "resources/backgrounds/guide.webp"
     },
-    "hint": "可在扩展功能中的星布谷地助手页面预览背景；也可填写项目内图片路径，空值使用纯色背景。",
+    "hint": "可在扩展功能中的星布谷地助手页面预览背景；填写 https 图片网址，或插件内图片相对路径；空值使用深绿纯色背景。",
     "obvious_hint": true,
     "template_schema": {
       "图鉴与资料": {

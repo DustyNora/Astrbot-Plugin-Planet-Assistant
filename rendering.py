@@ -3,6 +3,7 @@ import html
 import re
 import textwrap
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .presentation import MAX_REPLY_CHARS
 
@@ -63,6 +64,14 @@ DEFAULT_BACKGROUNDS = {
     "攻略": "resources/backgrounds/guide.webp",
 }
 SECTION_LABELS = {"任务", "每日必做", "注意", "材料", "菜价", "排行榜"}
+HELP_SECTIONS = (
+    "图鉴与生活",
+    "探索与攻略",
+    "兑换码与活动",
+    "菜市与 AI",
+    "星谷社区（只读）",
+)
+MAX_BACKGROUND_URL_LENGTH = 512
 COPYABLE_LABELS = re.compile(r"星空码|兑换码|\bcode\b", re.IGNORECASE)
 COPYABLE_CODE = re.compile(
     r"(?:星空码|兑换码|code)\s*[:：]?\s*([A-Za-z0-9_-]+)",
@@ -102,6 +111,8 @@ def markdown_text(
             for title, url, is_icon in images.get(stripped, ()):
                 size = " #80px #80px" if is_icon else " #360px"
                 lines.extend((f"![{_markdown_escape(title)}{size}]({url})", ""))
+        elif stripped in HELP_SECTIONS:
+            lines.extend(("", f"### {_markdown_escape(stripped)}", ""))
         elif stripped in {"任务", "每日必做", "注意", "材料", "菜价", "排行榜"}:
             lines.append(f"**{_markdown_escape(stripped)}**")
         elif match := re.match(r"^(\d+)\.\s+(.+)$", stripped):
@@ -147,11 +158,52 @@ def _has_copyable_code(text: str) -> bool:
     )
 
 
+def background_url(value: object) -> str:
+    """Return the normalized https URL for a remote background, else an empty string."""
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if not text or len(text) > MAX_BACKGROUND_URL_LENGTH:
+        return ""
+    if any(char.isspace() or char in '<>"\\' for char in text):
+        return ""
+    try:
+        url = urlsplit(text)
+    except ValueError:
+        return ""
+    host = (url.hostname or "").casefold().rstrip(".")
+    if (
+        url.scheme == "https"
+        and host
+        and "." in host
+        and not url.username
+        and not url.password
+        and host != "localhost"
+        and not host.endswith(".local")
+        and not re.fullmatch(r"[0-9.]+", host)
+    ):
+        return text
+    return ""
+
+
+def background_data_url(value: object) -> str:
+    """Accept a base64 image data URL that was already fetched for rendering."""
+    if not isinstance(value, str):
+        return ""
+    if re.fullmatch(
+        r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*", value.strip()
+    ):
+        return value.strip()
+    return ""
+
+
 def background_file(
     plugin_root: Path, backgrounds: dict[str, str], scene: str
 ) -> Path | None:
     configured = backgrounds.get(scene, DEFAULT_BACKGROUNDS.get(scene, ""))
     if not isinstance(configured, str) or not configured.strip():
+        return None
+    if background_url(configured):
         return None
     relative = Path(configured)
     if relative.is_absolute() or ".." in relative.parts:
@@ -218,7 +270,7 @@ def _card_title(body_lines: list[str], fallback: str) -> tuple[str, str | None]:
 def image_document(
     title: str,
     body: str,
-    background: Path | None,
+    background: Path | str | None,
     branding: Path | None = None,
     cover: Path | None = None,
     cover_is_icon: bool = False,
@@ -243,11 +295,7 @@ def image_document(
         line = raw.strip()
         if not line:
             continue
-        if (
-            line in {"图鉴与生活", "探索与攻略", "兑换码与活动", "菜市与 AI"}
-            or line == "花卉与杂交"
-            or line in SECTION_LABELS
-        ):
+        if line in HELP_SECTIONS or line == "花卉与杂交" or line in SECTION_LABELS:
             blocks.append(f'<h2 class="section-title">{html.escape(line)}</h2>')
         elif step := re.fullmatch(r"(\d+)\.\s+(.+)", line):
             blocks.append(
@@ -264,7 +312,10 @@ def image_document(
     icon = image_data_url(branding, max_bytes=256 * 1024)
     banner = image_data_url(cover, max_bytes=512 * 1024)
     banner_class = "cover icon-cover" if cover_is_icon else "cover"
-    background_url = image_data_url(background)
+    if isinstance(background, str):
+        background_url = background_data_url(background)
+    else:
+        background_url = image_data_url(background)
     background_css = "background-color:#263d30;"
     if background_url:
         background_css += (
