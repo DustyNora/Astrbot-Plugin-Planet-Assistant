@@ -420,6 +420,18 @@ def _hybrid_text(text: str) -> str:
     return "\n".join(("可复制", *codes)) if codes else ""
 
 
+def _with_code_issuer(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Show the code owner as issuer so it is not mistaken for a neighbor hometown."""
+    result = []
+    for row in rows:
+        if isinstance(row, dict) and row.get("origin"):
+            origin = row["origin"]
+            row = {key: value for key, value in row.items() if key != "origin"}
+            row["issuer"] = row.get("issuer") or origin
+        result.append(row)
+    return result
+
+
 class PlanetAssistantPlugin(Star):
     """AstrBot-native migration of the original Planet Assistant."""
 
@@ -428,6 +440,7 @@ class PlanetAssistantPlugin(Star):
         self.config = config
         self._datasets: dict[tuple[str, bool], Any] = {}
         self._cooking: CookingData | None = None
+        self._prices = None
         self._icons = load_icon_manifest(PLUGIN_ROOT / "resources")
         self._image_reference_mode = (
             config.get("image_reference_mode", "url") if config else "url"
@@ -1137,6 +1150,55 @@ class PlanetAssistantPlugin(Star):
             )
         return self._cooking
 
+    def _item_prices(
+        self,
+    ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], str]:
+        if self._prices is None:
+            data = self._dataset("item-prices.json", full=True)
+            scope = (
+                (data.get("source") or {}).get("scope", "")
+                if isinstance(data, dict)
+                else ""
+            )
+            by_name: dict[str, dict[str, Any]] = {}
+            by_id: dict[str, dict[str, Any]] = {}
+            for row in _records(data, "items"):
+                name = _record_name(row)
+                prices = row.get("sellPrices")
+                if not name or not isinstance(prices, list):
+                    continue
+                prices = [value for value in prices if isinstance(value, (int, float))]
+                if not prices:
+                    continue
+                text = " / ".join(str(int(value)) for value in prices)
+                if len(prices) > 1:
+                    text += "（1–3 星）"
+                entry = {**row, "sellPrice": text}
+                if isinstance(row.get("id"), int):
+                    by_id[str(row["id"])] = entry
+                by_name.setdefault(name.casefold(), entry)
+            self._prices = (by_id, by_name, scope)
+        return self._prices
+
+    def _add_item_prices(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        by_id, by_name, scope = self._item_prices()
+        result = []
+        for row in rows:
+            raw_id = str(row.get("id") or row.get("source_id") or "")
+            raw_id = raw_id.removeprefix("xinggu:")
+            price = by_id.get(raw_id) if raw_id.isdigit() else None
+            price = price or by_name.get(_record_name(row).casefold())
+            if not price:
+                result.append(row)
+                continue
+            extra: dict[str, Any] = {"sellPrice": price["sellPrice"]}
+            if price.get("buyPrice"):
+                extra["buyPrice"] = price["buyPrice"]
+            if scope:
+                extra["priceSource"] = scope
+            result.append({**row, **extra})
+        return result
+
     def _add_catalog_usage(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Attach recorded uses, eligible recipe slots, and gift links."""
         _, used_in = self._cooking_data()
@@ -1215,6 +1277,7 @@ class PlanetAssistantPlugin(Star):
                 # the small bundled dataset's aliases, usage notes and missing
                 # community-only entries as non-destructive supplements.
                 rows = _merge_records(rows, _records(self._dataset("items.json")))
+                rows = self._add_item_prices(rows)
                 rows = self._add_catalog_usage(rows)
                 if kind in {"食材", "食材分类"}:
                     rows = [
@@ -1224,12 +1287,14 @@ class PlanetAssistantPlugin(Star):
                         and not row["foodTags"][0].startswith("毒性")
                     ]
             elif filename == "crops.json":
-                rows = _crop_records(data)
+                rows = self._add_item_prices(_crop_records(data))
             elif filename == "island-maps.json":
                 rows = _island_records(data)
             elif filename == "flowers.json":
-                rows = _merge_records(
-                    _flower_records(data), self._live.codex_records("flowers")
+                rows = self._add_item_prices(
+                    _merge_records(
+                        _flower_records(data), self._live.codex_records("flowers")
+                    )
                 )
             elif filename == "ref_starsea.json":
                 rows = _merge_records(
@@ -1238,6 +1303,8 @@ class PlanetAssistantPlugin(Star):
                 )
             else:
                 rows = _records(data, nested_key)
+                if filename == "creatures.json":
+                    rows = self._add_item_prices(rows)
                 if filename == "recipes.json":
                     local_rows = _merge_records(
                         self._cooking_data()[0], _records(self._dataset(filename))
@@ -1620,7 +1687,7 @@ class PlanetAssistantPlugin(Star):
             codes = self._live.codex_records("codes")
             online = bool(codes) or code_record is not None
             if not codes and not online:
-                codes = _records(self._dataset("codes.json"))
+                codes = _with_code_issuer(_records(self._dataset("codes.json")))
             if query:
                 codes = self._search(
                     codes,
@@ -1965,7 +2032,7 @@ class PlanetAssistantPlugin(Star):
                     ]
             if filename == "redeem-codes.json":
                 live = self._live.codex_records("codes")
-                rows = live or _records(self._dataset("codes.json"))
+                rows = _with_code_issuer(live or _records(self._dataset("codes.json")))
                 if not rows:
                     yield await self._reply(
                         event,
@@ -2017,6 +2084,7 @@ class PlanetAssistantPlugin(Star):
                     for row in rows
                     if _record_name(row)
                     and isinstance(row.get("ingredients"), list)
+                    and row.get("ingredients")
                     and row.get("cooker")
                 ]
                 if not eligible:
@@ -2139,6 +2207,7 @@ class PlanetAssistantPlugin(Star):
         await self._api.close()
         self._datasets.clear()
         self._cooking = None
+        self._prices = None
 
 
 def _recipe_list(names: list[str]) -> str:

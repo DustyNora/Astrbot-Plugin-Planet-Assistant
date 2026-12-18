@@ -1825,3 +1825,62 @@ def test_community_board_commands_are_read_only_and_present_in_reply_options():
         assert "求购" in groups["market"]["commands"]
 
     asyncio.run(verify())
+
+
+def test_maapetit_recipe_details_prices_and_codes():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None)
+
+        async def reply(message):
+            [result] = [r async for r in plugin.on_planet_command(FakeEvent(message))]
+            return result.text
+
+        baked = await reply("/菜谱 精确 果酥烤鱼")
+        assert "效果：钓鱼之力 一阶（触发概率 40%）" in baked
+        bag = await reply("/菜谱 精确 蓝莓桃包")
+        assert "效果：大力播洒 一阶（触发概率 40%）" in bag
+        assert "解锁条件：通过蛮蛮获得食谱" in bag
+        assert "食材：小麦（A） ＋ 蓝色水果（B；例如：蓝莓）" in bag
+        mystery = await reply("/菜谱 精确 神秘的菜")
+        assert "分类：神秘料理" in mystery and "体力：10" in mystery
+        assert "提示：无固定食材，异常或特殊搭配产出" in mystery
+        alias = await reply("/菜谱 精确 梦幻甜瓜莓梦汁")
+        assert "梦幻甜莓甜梦汁" in alias and "榨汁机" in alias
+        mixed = await reply("/菜谱 精确 家常什锦砂锅")
+        assert "效果：概率出" not in mixed
+        assert "解锁条件：通过自由烹饪探索" in mixed
+
+        glue = await reply("/图鉴 精确 树胶")
+        assert "售价：20" in glue and "价格说明：引用客户端材料表" in glue
+        carp = await reply("/图鉴 精确 草鱼")
+        assert "售价：14 / 15 / 18（1–3 星）" in carp
+        tomato = await reply("/作物 精确 番茄")
+        assert "售价：24" in tomato
+        assert "购买价：" not in tomato
+        meat_row = plugin._add_item_prices([{"name": "肉", "category": "材料"}])[0]
+        assert meat_row["sellPrice"] == "2" and meat_row["buyPrice"] == 10
+        meat = plugin._render_records("肉", [meat_row])
+        assert "售价：2" in meat and "购买价：10" in meat
+
+        codes = await reply("/兑换码")
+        assert "归属：官方" in codes and "家乡：官方" not in codes
+        assert "兑换码：XBGD1204" in codes and "奖励：奇物海哨×10" in codes
+        assert "适用服务器：国服" in codes
+
+    asyncio.run(verify())
+
+
+def test_offline_codes_show_issuer_instead_of_hometown():
+    module = load_plugin_module()
+    rows = module._with_code_issuer(
+        [{"code": "TEST", "origin": "官方", "validUntil": "2027-01-01"}]
+    )
+    assert rows[0]["issuer"] == "官方"
+    assert "origin" not in rows[0]
+    from planet_assistant_test_plugin.codex_sync import PublicCodexClient
+
+    live = PublicCodexClient._map(
+        "redeem-codes", {"items": [{"code": "STAR1", "region": "cn"}]}
+    )
+    assert live[0]["issuer"]

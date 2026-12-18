@@ -65,6 +65,8 @@ LEGACY_RECIPE_NAMES = {
 # Prefer the player-facing category slots for this dish, both in display and reverse lookup.
 # The raw client ingredient list is preserved in the snapshot, not treated as substitutions.
 CATEGORY_RECIPES = {2110033}
+# Extra searchable aliases when the client recipe name differs from the guide name.
+RECIPE_ALIASES = {2110117: ("梦幻甜瓜莓梦汁",)}
 
 
 def _recipe_rows(
@@ -81,7 +83,15 @@ def _recipe_rows(
         rid = client_row["recipeId"]
         old_name = LEGACY_RECIPE_NAMES.get(rid, name)
         old = by_name.get(old_name, {})
-        aliases = list(dict.fromkeys([*(old.get("aliases") or []), old_name]))
+        aliases = list(
+            dict.fromkeys(
+                [
+                    *(old.get("aliases") or []),
+                    old_name,
+                    *RECIPE_ALIASES.get(rid, ()),
+                ]
+            )
+        )
         category_slots = rid in CATEGORY_RECIPES and bool(old.get("ingredients"))
         slots = (
             old["ingredients"]

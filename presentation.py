@@ -35,6 +35,13 @@ FIELDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("生长时间", ("giteeDetail.time",)),
     ("用途", ("usage", "derivedUsage")),
     ("售价", ("sellPrice",)),
+    ("购买价", ("buyPrice",)),
+    ("价格说明", ("priceSource",)),
+    ("兑换码", ("code",)),
+    ("奖励", ("reward",)),
+    ("适用服务器", ("scope", "server")),
+    ("有效期", ("validUntil",)),
+    ("归属", ("issuer",)),
     ("厨具", ("cooker",)),
     ("烹饪等级", ("cookingLevel",)),
     ("食材", ("ingredients", "slots")),
@@ -65,6 +72,7 @@ FIELDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("任务", ("tasks",)),
     ("每日必做", ("dailyMustDo",)),
     ("注意", ("pitfalls", "note", "notes", "kind_note")),
+    ("提示", ("tip",)),
     ("来源", ("source.site",)),
     ("适用范围", ("source.scope",)),
 )
@@ -109,6 +117,8 @@ def _text(value: Any) -> str:
         if name := _text(value.get("name")):
             if desc := _text(value.get("desc")):
                 return f"{name}：{desc}"
+            if tier := _text(value.get("tier")):
+                return f"{name} {tier}"
             return name
         return _text(value.get("desc"))
     return ""
@@ -180,6 +190,14 @@ def record_lines(row: dict, *, max_line_chars: int = 240) -> list[str]:
             continue
         for path in paths:
             raw = _get(row, path)
+            if label == "效果" and raw:
+                value = _text(raw)
+                if chance := _text(row.get("buffChance")):
+                    value = f"{value}（触发概率 {chance}）"
+                if value:
+                    lines.append(f"{label}：{value}")
+                    break
+                continue
             if label == "食材" and isinstance(raw, list):
                 ingredient_label = (
                     "对应菜肴" if row.get("category") == "奇迹盛宴" else label

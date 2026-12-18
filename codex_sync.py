@@ -180,6 +180,7 @@ class PublicCodexClient(JsonHttpClient):
                     {
                         **row,
                         "name": row["code"],
+                        "issuer": "官方公告（社区整理）",
                         "validUntil": row.get("expiresAt", ""),
                         "scope": scope,
                         "source": {
