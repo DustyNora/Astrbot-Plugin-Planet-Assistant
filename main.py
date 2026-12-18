@@ -24,7 +24,16 @@ from .ai_search import (
     chat_models,
 )
 from .api_client import PlanetApiClient, PlanetApiError
-from .community import query_prices, query_rankings, query_shop
+from .community import (
+    query_consignment,
+    query_invites,
+    query_planet_share,
+    query_prices,
+    query_rankings,
+    query_shop,
+    query_team_up,
+    query_wanted,
+)
 from .cooking import CookingData, index_recipes, ingredient_tags
 from .live_reference import (
     DEFAULT_REFRESH_MINUTES,
@@ -90,6 +99,13 @@ ONLINE_ACTIONS = {
     "巨物榜": query_rankings,
     "格连商店": query_shop,
     "格连": query_shop,
+    "组队": query_team_up,
+    "联机组队": query_team_up,
+    "邀请码": query_invites,
+    "寄售": query_consignment,
+    "求购": query_wanted,
+    "星球分享": query_planet_share,
+    "星球": query_planet_share,
 }
 PLUGIN_ROOT = Path(__file__).parent
 PLUGIN_NAME = "astrbot_plugin_planet_assistant"
@@ -1098,7 +1114,11 @@ class PlanetAssistantPlugin(Star):
 
 菜市与 AI
 /菜价 辣椒 · /排行 樱鳟 · /格连商店 电脑
+/寄售 水稻 · /求购 水稻 查看星光小站玩家挂单
 /官方菜价、/官方商店、/市集 仅管理员可用，需先在设置启用。
+
+星谷社区（只读）
+/组队 · /邀请码 杏鲍菇 · /星球分享
 /pp 草鱼能替代海鱼做菜吗？
 完整指令仍可用：/Planet 帮助；前缀 / 不能省略。"""
 

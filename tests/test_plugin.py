@@ -814,6 +814,10 @@ def test_help_is_specific_to_available_features():
         "探索与攻略",
         "兑换码与活动",
         "菜市与 AI",
+        "星谷社区",
+        "/组队",
+        "/邀请码",
+        "/寄售",
         "/图鉴 树胶",
         "/菜谱 清炖草鱼汤",
         "/友邻 云果",
@@ -1783,3 +1787,41 @@ def test_ios_style_settings_shell_keeps_required_controls():
     assert ".savebar" in css and "position: sticky" in css
     assert ".mode-option:has(:checked)" in css
     assert "border-radius: 100px" in css
+
+
+def test_community_board_commands_are_read_only_and_present_in_reply_options():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None)
+        plugin._api.get_json = AsyncMock(
+            return_value={"data": {"items": [], "pagination": {"totalPages": 1}}}
+        )
+        results = []
+        for message in (
+            "/组队",
+            "/邀请码",
+            "/寄售 水稻",
+            "/求购 水稻",
+            "/星球分享",
+            "/Planet 组队 发布 飞行棋",
+        ):
+            [result] = [r async for r in plugin.on_planet_command(FakeEvent(message))]
+            results.append(result.text)
+        assert "这里可以查询，不能发布。" in results[-1]
+        assert all("暂时无法访问" not in text for text in results)
+        called = [call.args[0] for call in plugin._api.get_json.await_args_list]
+        assert list(dict.fromkeys(called)) == [
+            "team-up",
+            "invites",
+            "shop/consignment/items",
+            "shop/wanted/items",
+            "planet-share",
+        ]
+        options = module.reply_options()
+        groups = {option["id"]: option for option in options}
+        assert "community" in groups
+        assert groups["community"]["commands"] == ["组队", "邀请码", "星球分享"]
+        assert "寄售" in groups["market"]["commands"]
+        assert "求购" in groups["market"]["commands"]
+
+    asyncio.run(verify())
