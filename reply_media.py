@@ -24,7 +24,9 @@ QQ_IMAGE_URL = re.compile(r"https?://[^\s<>\"']+")
 ASSET_REPOSITORY = "DustyNora/planet-assistant-assets"
 ASSET_REVISION = "c572ad042198748400dc5b81c09e669274754705"
 ASSET_BASE_URL = (
-    f"https://raw.githubusercontent.com/{ASSET_REPOSITORY}/{ASSET_REVISION}/resources"
+    # jsDelivr mirrors the same immutable commit and is reachable where
+    # raw.githubusercontent.com is blocked (e.g. QQ Official image fetching).
+    f"https://cdn.jsdelivr.net/gh/{ASSET_REPOSITORY}@{ASSET_REVISION}/resources"
 )
 
 

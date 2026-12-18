@@ -56,6 +56,10 @@ DEFAULT_BACKGROUNDS = {
 }
 SECTION_LABELS = {"任务", "每日必做", "注意", "材料", "菜价", "排行榜"}
 COPYABLE_LABELS = re.compile(r"星空码|兑换码|\bcode\b", re.IGNORECASE)
+COPYABLE_CODE = re.compile(
+    r"(?:星空码|兑换码|code)\s*[:：]?\s*([A-Za-z0-9_-]+)",
+    re.IGNORECASE,
+)
 META_LINE = re.compile(r"^(?:来源|资料来源|核对日期|适用版本|原文|社区参考帖)\s*[：:]")
 
 
@@ -209,6 +213,7 @@ def image_document(
     background: Path | None,
     branding: Path | None = None,
     cover: Path | None = None,
+    cover_is_icon: bool = False,
     pictures: tuple[tuple[str, Path], ...] = (),
 ) -> str:
     """Build a readable card with a content-aware orientation and complete text."""
@@ -250,6 +255,7 @@ def image_document(
             blocks.append(f"<p>{html.escape(line)}</p>")
     icon = image_data_url(branding, max_bytes=256 * 1024)
     banner = image_data_url(cover, max_bytes=512 * 1024)
+    banner_class = "cover icon-cover" if cover_is_icon else "cover"
     background_url = image_data_url(background)
     background_css = "background-color:#263d30;"
     if background_url:
@@ -291,6 +297,7 @@ def image_document(
         .subtitle{{margin:5px 0 0;color:#c9ddc4;font-size:20px;line-height:1.35;overflow-wrap:anywhere}}
         .brand{{flex:none;width:54px;height:54px;object-fit:cover;border-radius:13px}}
         .cover{{display:block;width:100%;height:180px;object-fit:cover;border-radius:13px;margin:10px 0 16px}}
+        .icon-cover{{height:260px;object-fit:contain;background:#ffffff12;padding:18px}}
         .content{{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}}
         .landscape .content{{grid-template-columns:minmax(0,1fr) 290px;gap:22px;align-items:start}}
         .text-heavy .content{{grid-template-columns:minmax(0,1fr);gap:0}}
@@ -312,7 +319,7 @@ def image_document(
         .text-heavy figure img{{width:62px;height:62px}}
         </style></head><body><main class="{layout}{" text-heavy" if text_heavy else ""}">
         <header><div class="heading"><h1>{html.escape(title_text)}</h1></div>{f'<img class="brand" src="{icon}" alt="" />' if icon else ""}</header>
-        {f'<img class="cover" src="{banner}" alt="" />' if banner else ""}
+        {f'<img class="{banner_class}" src="{banner}" alt="" />' if banner else ""}
         <div class="content">{content}</div></main></body></html>
         """
     )

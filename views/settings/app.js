@@ -29,7 +29,6 @@ const replyGroups = byId("reply-groups");
 const overrideForm = byId("reply-overrides");
 const aiModel = byId("ai-model");
 const imageReferenceMode = byId("image-reference-mode");
-const DEFAULT_ASSET_BASE_URL = "https://raw.githubusercontent.com/DustyNora/planet-assistant-assets/c572ad042198748400dc5b81c09e669274754705";
 const aiForm = byId("ai-form");
 const formatLabels = {text: "文字", image: "图片", markdown: "Markdown", hybrid: "混合（单条消息）"};
 let replyOptions = [];
@@ -107,9 +106,7 @@ function activateTab(tab) {
     byId(entry.getAttribute("aria-controls")).hidden = !selected;
   }
   if (tab.id === "tab-backgrounds" && baseline) showScene();
-  if (window.scrollY > 180) {
-    window.scrollTo(0, 180);
-  }
+  window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 for (const tab of tabs) {

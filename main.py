@@ -364,30 +364,44 @@ def _full_data_rows(filename: str) -> list[dict[str, Any]]:
     return _records(value)
 
 
-COPYABLE_LABELS = re.compile(r"星空码|兑换码|\bcode\b", re.IGNORECASE)
+COPYABLE_CODE = re.compile(
+    r"(?:星空码|兑换码|code)\s*[:：]?\s*([A-Za-z0-9_-]+)",
+    re.IGNORECASE,
+)
+COPYABLE_INLINE = re.compile(
+    r"(?:\s*[·•]\s*)?(?:星空码|兑换码|code)\s*[:：]?\s*[A-Za-z0-9_-]+",
+    re.IGNORECASE,
+)
 
 
-def _has_copyable_code(text: str) -> bool:
-    return any(
-        COPYABLE_LABELS.search(line)
-        and re.search(
-            r"(?:星空码|兑换码|code)\s*[:：]?\s*[A-Za-z0-9_-]+", line, re.IGNORECASE
+def _copyable_codes(text: str) -> tuple[str, ...]:
+    return tuple(
+        dict.fromkeys(
+            match.group(1)
+            for line in text.splitlines()
+            for match in COPYABLE_CODE.finditer(line)
         )
-        for line in text.splitlines()
     )
 
 
-def _hybrid_text(text: str) -> str:
-    """Keep only values users benefit from copying below the image card."""
+def _hybrid_card_text(text: str) -> str:
+    """Keep copy codes below the card instead of printing them twice."""
     lines = []
     for line in text.splitlines():
-        if (
-            "：" in line
-            and COPYABLE_LABELS.search(line.split("：", 1)[0])
-            or re.search(r"(?:星空码|兑换码)\s*[A-Za-z0-9_-]+", line)
-        ):
-            lines.append(line.strip())
+        cleaned = COPYABLE_INLINE.sub("", line).rstrip(" ·•")
+        if cleaned.strip():
+            lines.append(cleaned)
     return "\n".join(lines)
+
+
+def _has_copyable_code(text: str) -> bool:
+    return bool(_copyable_codes(text))
+
+
+def _hybrid_text(text: str) -> str:
+    """Keep one compact copy block; the card already contains the full listing."""
+    codes = _copyable_codes(text)
+    return "\n".join(("可复制", *codes)) if codes else ""
 
 
 class PlanetAssistantPlugin(Star):
@@ -819,18 +833,31 @@ class PlanetAssistantPlugin(Star):
             scene = SCENES.get(action, "图鉴与资料")
             background = background_file(PLUGIN_ROOT, self._scene_backgrounds, scene)
             title = self._output_title(text, action, records=records, ai=ai)
-            cover = (
-                COVER_ART
-                if not images and len(records) == 1 and records[0].get("posterSteps")
-                else None
-            )
+            card_text = _hybrid_card_text(text) if mode == "hybrid" else text
+            cover_is_icon = False
+            card_pictures = images
+            if market_items and images:
+                # The first matched catalog image is the market recommendation;
+                # do not replace it with the generic market background.
+                cover = images[0].path
+                cover_is_icon = True
+                card_pictures = images[1:]
+            else:
+                cover = (
+                    COVER_ART
+                    if not images
+                    and len(records) == 1
+                    and records[0].get("posterSteps")
+                    else None
+                )
             html_document = image_document(
                 title,
-                text,
+                card_text,
                 background,
                 branding=BRAND_ICON,
                 cover=cover,
-                pictures=tuple((image.title, image.path) for image in images),
+                cover_is_icon=cover_is_icon,
+                pictures=tuple((image.title, image.path) for image in card_pictures),
             )
             return await self.html_render(
                 html_document,
@@ -840,15 +867,16 @@ class PlanetAssistantPlugin(Star):
                     "scale": "css",
                     "viewport_width": IMAGE_WIDTH,
                     "viewport_height": image_viewport_height(
-                        text, len(images), cover=bool(cover)
+                        card_text, len(card_pictures), cover=bool(cover)
                     ),
                     "full_page": True,
                 },
             )
 
-        # Image mode is one generated image. Hybrid uses the same card on
-        # non-QQ platforms, then appends only useful copyable text.
-        if mode == "image" or (mode == "hybrid" and not qq):
+        # Hybrid is deliberately an image-first single message on every
+        # platform. QQ Official adapters may accept Markdown, but rendering
+        # the card here keeps the mode useful when Markdown is shown literally.
+        if mode in {"image", "hybrid"}:
             try:
                 rendered = await render_card()
                 if mode == "image":
@@ -871,6 +899,15 @@ class PlanetAssistantPlugin(Star):
                 )
                 if mode == "image":
                     return event.plain_result(text)
+                # A failed hybrid render must not fall through to the QQ
+                # Markdown path: some adapters display that payload literally.
+                result = event.make_result()
+                result.message(text)
+                if button and (row := qq_button_row(button, "")):
+                    result.chain.append(row)
+                if callable(disable_t2i := getattr(result, "use_t2i", None)):
+                    disable_t2i(False)
+                return result
 
         # QQ Official accepts one Markdown payload with inline images and a
         # keyboard. Returning the result lets AstrBot send it exactly once.
@@ -901,12 +938,13 @@ class PlanetAssistantPlugin(Star):
                 headings = tuple(dict.fromkeys((title_line, *names)))
             elif names and not (ai or market_items):
                 headings = tuple(names)
+            card_text = _hybrid_card_text(text) if mode == "hybrid" else text
             formatted = markdown_text(
-                text,
+                card_text,
                 headings=headings,
                 images=inline,
-                include_copyable=mode == "hybrid",
-                copyable=mode == "hybrid" and _has_copyable_code(text),
+                include_copyable=False,
+                copyable=False,
             )
             result.message(formatted).use_markdown(True)
             if callable(disable_t2i := getattr(result, "use_t2i", None)):
@@ -950,7 +988,7 @@ class PlanetAssistantPlugin(Star):
         records: Sequence[dict[str, Any]] = (),
         ai: bool = False,
     ) -> str:
-        if records:
+        if records and action not in ONLINE_ACTIONS:
             return _record_name(records[0]) or ("AI 搜问结果" if ai else action)
         for line in text.splitlines():
             candidate = line.strip()
@@ -1790,7 +1828,7 @@ class PlanetAssistantPlugin(Star):
                 records=[
                     {"name": name}
                     for name in dict.fromkeys(item_names)
-                    if name in self._market_catalog_names()
+                    if name in self._market_catalog_names() or name in self._icons
                 ],
             )
             return

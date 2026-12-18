@@ -649,14 +649,15 @@ def test_hybrid_mode_combines_card_text_and_buttons_in_one_result():
             records=({"name": "辣椒", "card": "fishing"},),
             button=module.ReplyButton("精确查询", "菜价 精确 辣椒"),
         )
-        assert result.use_markdown_ is True
-        assert result.text.count("TEST") >= 1
-        assert len(result.chain) == 2
-        assert result.chain[0].type == "Plain"
-        assert result.chain[1].__class__.__name__ == "ActionRow"
-        assert "![" in result.text
+        assert result.use_markdown_ is None
+        assert result.text == "可复制\nTEST"
+        assert "星空码" not in result.text
+        assert len(result.chain) == 3
+        assert result.chain[0].type == "Image"
+        assert result.chain[1].type == "Plain"
+        assert result.chain[2].__class__.__name__ == "ActionRow"
         assert "可复制" in result.text
-        plugin.html_render.assert_not_awaited()
+        plugin.html_render.assert_awaited_once()
 
         event = FakeEvent("")
         plugin._reply_mode = "hybrid"
@@ -669,7 +670,42 @@ def test_hybrid_mode_combines_card_text_and_buttons_in_one_result():
 
         result = await plugin._reply(event, "兑换\n兑换码：TEST", "兑换码")
         assert [part.type for part in result.chain] == ["Image", "Plain"]
-        assert result.text == "兑换码：TEST"
+        assert result.text == "可复制\nTEST"
+
+        # If image rendering fails in hybrid mode, do not fall through to a
+        # QQ Markdown payload that an adapter may display as literal source.
+        plugin.html_render.side_effect = RuntimeError("render failed")
+        fallback = await plugin._reply(
+            FakeEvent("", group=True), "帮助\n/图鉴 树胶", "帮助"
+        )
+        assert fallback.use_markdown_ is None
+        assert fallback.text == "帮助\n/图鉴 树胶"
+        assert all(part.type != "Image" for part in fallback.chain)
+
+    asyncio.run(verify())
+
+
+def test_market_hybrid_card_uses_first_matched_item_icon_as_cover():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None, {"reply_mode": "hybrid"})
+        item = "小卖部冰柜"
+        row = {"name": item}
+        icon = plugin._record_icon(row)
+        assert icon is not None and icon.is_file()
+        plugin.html_render = AsyncMock(return_value="image://market-card")
+        result = await plugin._reply(
+            FakeEvent(""),
+            f"格连商店 · 星光小站\n{item} ×1 · 未填报价 · 星空码 TEST",
+            "格连商店",
+            records=[row],
+        )
+        assert [part.type for part in result.chain] == ["Image", "Plain"]
+        assert result.text == "可复制\nTEST"
+        document = plugin.html_render.await_args.args[0]
+        assert 'class="cover icon-cover"' in document
+        assert 'class="item-icon"' not in document
+        assert "data:image/webp;base64," in document
 
     asyncio.run(verify())
 
@@ -1678,3 +1714,72 @@ def test_long_help_stays_vertical_and_emits_section_headers(tmp_path):
     document = image_document("帮助", long_help, None)
     assert 'class="portrait' in document
     assert '<h2 class="section-title">图鉴与生活</h2>' in document
+
+
+def test_inline_icons_use_cdn_urls_and_cache_preserves_base64_option():
+    from planet_assistant_test_plugin import reply_media
+
+    icon = reply_media.local_icon(
+        PLUGIN_DIR / "resources",
+        reply_media.load_icon_manifest(PLUGIN_DIR / "resources"),
+        "笔记本电脑",
+    )
+    assert icon is not None and icon.is_file()
+    picture = reply_media.ReplyImage("笔记本电脑", icon)
+
+    urls = reply_media.AssetLinker(PLUGIN_DIR / "resources", "url").references(
+        None, (picture,)
+    )
+    assert urls[icon].startswith(
+        "https://cdn.jsdelivr.net/gh/DustyNora/planet-assistant-assets@"
+        f"{reply_media.ASSET_REVISION}/resources/img/"
+    )
+    assert urls[icon].endswith(icon.name)
+
+    inline = reply_media.AssetLinker(PLUGIN_DIR / "resources", "base64").references(
+        None, (picture,)
+    )
+    assert inline[icon].startswith("data:image/webp;base64,")
+
+
+def test_market_listing_keeps_icon_record_for_manifest_only_names():
+    async def verify():
+        module = load_plugin_module()
+        plugin = module.PlanetAssistantPlugin(None, {"reply_mode": "text"})
+        name = "云果"
+        assert name in plugin._icons
+        payload = {
+            "data": {
+                "items": [
+                    {
+                        "item_name": name,
+                        "price": 10,
+                        "item_count": 1,
+                        "star_code": "ABC123",
+                        "status": "active",
+                    }
+                ]
+            }
+        }
+        plugin._api.get_json = AsyncMock(return_value=payload)
+        [result] = [
+            reply
+            async for reply in plugin.on_planet_command(FakeEvent("/格连商店 云果"))
+        ]
+        assert f"{name} ×1" in result.text
+        assert any(path.name == plugin._icons[name] for path in result.attachments)
+        await plugin.terminate()
+
+    asyncio.run(verify())
+
+
+def test_ios_style_settings_shell_keeps_required_controls():
+    view_dir = PLUGIN_DIR / "views/settings"
+    page = (view_dir / "index.html").read_text(encoding="utf-8")
+    css = (view_dir / "style.css").read_text(encoding="utf-8")
+    assert "viewport-fit=cover" in page
+    assert "safe-area-inset-bottom" in css
+    assert "--surface:" in css and "prefers-color-scheme: dark" in css
+    assert ".savebar" in css and "position: sticky" in css
+    assert ".mode-option:has(:checked)" in css
+    assert "border-radius: 100px" in css

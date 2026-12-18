@@ -38,7 +38,7 @@
     "default": "url",
     "options": ["url", "base64"],
     "labels": ["URL", "Base64"],
-    "hint": "URL 使用自有资源仓库的公开图片地址，发送更快；Base64 将图片数据内嵌到 Markdown，适用于不支持远程图片地址的平台。"
+    "hint": "URL 使用自有资源仓库的公开图片地址（jsDelivr CDN），发送更快；Base64 将图片数据内嵌到 Markdown，适用于不支持远程图片地址的平台。"
   },
   "scene_backgrounds": {
     "type": "dict",
